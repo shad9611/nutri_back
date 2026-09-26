@@ -73,22 +73,6 @@ class EnvironmentVariables {
 }
 
 export function validateEnvironment(config: Record<string, unknown>) {
-    console.log('ENV CHECK:', {
-    NODE_ENV: config.NODE_ENV,
-    PORT: config.PORT,
-
-    MYSQL_HOST: config.MYSQL_HOST,
-    MYSQL_PORT: config.MYSQL_PORT,
-    MYSQL_USER: config.MYSQL_USER,
-    MYSQL_DATABASE: config.MYSQL_DATABASE,
-
-    REDIS_HOST: config.REDIS_HOST,
-    REDIS_PORT: config.REDIS_PORT,
-
-    HAS_MYSQL_PASSWORD: Boolean(config.MYSQL_PASSWORD),
-    HAS_REDIS_PASSWORD: Boolean(config.REDIS_PASSWORD),
-  });
-
   const validated = plainToInstance(EnvironmentVariables, config, {
     enableImplicitConversion: true,
   });
