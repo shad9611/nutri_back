@@ -1,8 +1,35 @@
-import { NestFactory } from '@nestjs/core';
+import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { NestFactory, HttpAdapterHost } from '@nestjs/core';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { ResponseTransformInterceptor } from './common/interceptors/response-transform.interceptor';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  await app.listen(process.env.PORT ?? 3000);
+  const configService = app.get(ConfigService);
+  const { httpAdapter } = app.get(HttpAdapterHost);
+
+  app.use(helmet());
+  app.enableCors({
+    origin: configService.get<string[]>('app.corsOrigins') ?? false,
+    credentials: true,
+  });
+  app.setGlobalPrefix('api');
+  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: { enableImplicitConversion: true },
+    }),
+  );
+  app.useGlobalFilters(new HttpExceptionFilter(httpAdapter));
+  app.useGlobalInterceptors(new ResponseTransformInterceptor());
+  app.enableShutdownHooks();
+
+  await app.listen(configService.getOrThrow<number>('app.port'));
 }
-bootstrap();
+void bootstrap();

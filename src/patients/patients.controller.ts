@@ -1,0 +1,59 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { Type } from 'class-transformer';
+import { IsInt, Min } from 'class-validator';
+import { CreatePatientDto } from './dto/create-patient.dto';
+import { ListPatientsQueryDto } from './dto/list-patients-query.dto';
+import { UpdatePatientDto } from './dto/update-patient.dto';
+import { Patient } from './patient.entity';
+import { PatientsService } from './patients.service';
+
+class PatientIdParam {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  id!: number;
+}
+
+@Controller({ path: 'patients', version: '1' })
+export class PatientsController {
+  constructor(private readonly patientsService: PatientsService) {}
+
+  @Post()
+  create(@Body() dto: CreatePatientDto): Promise<Patient> {
+    return this.patientsService.create(dto);
+  }
+
+  @Get()
+  findAll(@Query() query: ListPatientsQueryDto) {
+    return this.patientsService.findAll(query);
+  }
+
+  @Get(':id')
+  findOne(@Param() { id }: PatientIdParam): Promise<Patient> {
+    return this.patientsService.findOne(id);
+  }
+
+  @Patch(':id')
+  update(
+    @Param() { id }: PatientIdParam,
+    @Body() dto: UpdatePatientDto,
+  ): Promise<Patient> {
+    return this.patientsService.update(id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  async remove(@Param() { id }: PatientIdParam): Promise<void> {
+    await this.patientsService.remove(id);
+  }
+}

@@ -1,0 +1,123 @@
+import { plainToInstance } from 'class-transformer';
+import {
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Max,
+  Min,
+  validateSync,
+} from 'class-validator';
+
+class EnvironmentVariables {
+  @IsOptional()
+  @IsIn(['development', 'test', 'production'])
+  NODE_ENV: string = 'development';
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  PORT: number = 3001;
+
+  @IsString()
+  @IsNotEmpty()
+  MYSQL_HOST!: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  MYSQL_PORT: number = 3306;
+
+  @IsString()
+  @IsNotEmpty()
+  MYSQL_USER!: string;
+
+  @IsOptional()
+  @IsString()
+  MYSQL_PASSWORD?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  MYSQL_DATABASE!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  REDIS_HOST!: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  REDIS_PORT: number = 6379;
+
+  @IsOptional()
+  @IsString()
+  REDIS_PASSWORD?: string;
+
+  @IsOptional()
+  @IsString()
+  CORS_ORIGINS?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1000)
+  THROTTLE_TTL: number = 60000;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  THROTTLE_LIMIT: number = 100;
+}
+
+export function validateEnvironment(config: Record<string, unknown>) {
+  const validated = plainToInstance(EnvironmentVariables, config, {
+    enableImplicitConversion: true,
+  });
+
+  // El entorno de pruebas no abre conexiones externas; estos valores solo
+  // permiten construir el contenedor de Nest durante los tests.
+  if (validated.NODE_ENV === 'test') {
+    validated.MYSQL_USER ??= 'test';
+    validated.MYSQL_DATABASE ??= 'test';
+  }
+  const errors = validateSync(validated, { skipMissingProperties: false });
+
+  if (errors.length > 0) {
+    throw new Error(
+      `Variables de entorno inválidas: ${errors
+        .flatMap((error) => Object.values(error.constraints ?? {}))
+        .join(', ')}`,
+    );
+  }
+
+  return validated;
+}
+
+export const configuration = () => ({
+  app: {
+    environment: process.env.NODE_ENV ?? 'development',
+    port: Number(process.env.PORT ?? 3001),
+    corsOrigins: process.env.CORS_ORIGINS
+      ? process.env.CORS_ORIGINS.split(',').map((origin) => origin.trim())
+      : undefined,
+  },
+  database: {
+    host: process.env.MYSQL_HOST,
+    port: Number(process.env.MYSQL_PORT ?? 3306),
+    username: process.env.MYSQL_USER,
+    password: process.env.MYSQL_PASSWORD,
+    name: process.env.MYSQL_DATABASE,
+  },
+  redis: {
+    host: process.env.REDIS_HOST,
+    port: Number(process.env.REDIS_PORT ?? 6379),
+    password: process.env.REDIS_PASSWORD,
+  },
+  throttle: {
+    ttl: Number(process.env.THROTTLE_TTL ?? 60000),
+    limit: Number(process.env.THROTTLE_LIMIT ?? 100),
+  },
+});
