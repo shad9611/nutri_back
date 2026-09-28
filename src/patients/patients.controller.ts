@@ -14,8 +14,8 @@ import { IsInt, Min } from 'class-validator';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { ListPatientsQueryDto } from './dto/list-patients-query.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
-import { Patient } from './patient.entity';
 import { PatientsService } from './patients.service';
+import { Patients } from 'src/database/generated/entities';
 
 class PatientIdParam {
   @Type(() => Number)
@@ -29,7 +29,7 @@ export class PatientsController {
   constructor(private readonly patientsService: PatientsService) {}
 
   @Post()
-  create(@Body() dto: CreatePatientDto): Promise<Patient> {
+  create(@Body() dto: CreatePatientDto): Promise<Patients> {
     return this.patientsService.create(dto);
   }
 
@@ -39,7 +39,7 @@ export class PatientsController {
   }
 
   @Get(':id')
-  findOne(@Param() { id }: PatientIdParam): Promise<Patient> {
+  findOne(@Param() { id }: PatientIdParam): Promise<Patients> {
     return this.patientsService.findOne(id);
   }
 
@@ -47,7 +47,7 @@ export class PatientsController {
   update(
     @Param() { id }: PatientIdParam,
     @Body() dto: UpdatePatientDto,
-  ): Promise<Patient> {
+  ): Promise<Patients> {
     return this.patientsService.update(id, dto);
   }
 

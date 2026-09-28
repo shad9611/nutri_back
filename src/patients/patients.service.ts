@@ -8,33 +8,43 @@ import { Repository } from 'typeorm';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { ListPatientsQueryDto } from './dto/list-patients-query.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
-import { Patient } from './patient.entity';
+import { Patients } from 'src/database/generated/entities';
 
 @Injectable()
 export class PatientsService {
   constructor(
-    @InjectRepository(Patient)
-    private readonly patientsRepository: Repository<Patient>,
+    @InjectRepository(Patients)
+    private readonly patientsRepository: Repository<Patients>,
   ) {}
 
-  async create(dto: CreatePatientDto): Promise<Patient> {
+  async create(dto: CreatePatientDto): Promise<Patients> {
     const email = dto.email.trim().toLowerCase();
-    const { height, weight, ...patientData } = dto;
+
     const exists = await this.patientsRepository.existsBy({ email });
+
     if (exists) {
       throw new ConflictException('Ya existe un paciente con este email');
     }
 
-    return this.patientsRepository.save(
-      this.patientsRepository.create({
-        ...patientData,
-        height: height?.toFixed(2) ?? null,
-        weight: weight?.toFixed(2) ?? null,
-        name: patientData.name.trim(),
-        email,
-        phone: patientData.phone.trim(),
-      }),
-    );
+    const patient = this.patientsRepository.create({
+      name: dto.name.trim(),
+      email,
+      phone: dto.phone.trim(),
+      age: dto.age,
+      gender: dto.gender,
+
+      height: dto.height ?? null,
+      weight: dto.weight ?? null,
+
+      objective: dto.objective ?? null,
+      medicalHistory: dto.medicalHistory ?? null,
+      allergies: dto.allergies ?? null,
+
+      status: dto.status,
+      activeDietPlan: dto.activeDietPlan ? 1 : 0,
+    });
+
+    return this.patientsRepository.save(patient);
   }
 
   async findAll(query: ListPatientsQueryDto) {
@@ -59,29 +69,72 @@ export class PatientsService {
     return { items, total, page, limit };
   }
 
-  async findOne(id: number): Promise<Patient> {
+  async findOne(id: number): Promise<Patients> {
     const patient = await this.patientsRepository.findOneBy({ id });
     if (!patient) throw new NotFoundException('Paciente no encontrado');
     return patient;
   }
 
-  async update(id: number, dto: UpdatePatientDto): Promise<Patient> {
+  async update(id: number, dto: UpdatePatientDto): Promise<Patients> {
     const patient = await this.findOne(id);
+
     if (dto.email) {
       const email = dto.email.trim().toLowerCase();
+
       const exists = await this.patientsRepository.existsBy({ email });
+
       if (exists && email !== patient.email) {
         throw new ConflictException('Ya existe un paciente con este email');
       }
-      dto.email = email;
-    }
-    if (dto.name) dto.name = dto.name.trim();
-    if (dto.phone) dto.phone = dto.phone.trim();
 
-    const { height, weight, ...patientData } = dto;
-    if (height !== undefined) patient.height = height.toFixed(2);
-    if (weight !== undefined) patient.weight = weight.toFixed(2);
-    return this.patientsRepository.save(Object.assign(patient, patientData));
+      patient.email = email;
+    }
+
+    if (dto.name !== undefined) {
+      patient.name = dto.name.trim();
+    }
+
+    if (dto.phone !== undefined) {
+      patient.phone = dto.phone.trim();
+    }
+
+    if (dto.age !== undefined) {
+      patient.age = dto.age;
+    }
+
+    if (dto.gender !== undefined) {
+      patient.gender = dto.gender;
+    }
+
+    if (dto.height !== undefined) {
+      patient.height = dto.height;
+    }
+
+    if (dto.weight !== undefined) {
+      patient.weight = dto.weight;
+    }
+
+    if (dto.objective !== undefined) {
+      patient.objective = dto.objective;
+    }
+
+    if (dto.medicalHistory !== undefined) {
+      patient.medicalHistory = dto.medicalHistory;
+    }
+
+    if (dto.allergies !== undefined) {
+      patient.allergies = dto.allergies;
+    }
+
+    if (dto.status !== undefined) {
+      patient.status = dto.status;
+    }
+
+    if (dto.activeDietPlan !== undefined) {
+      patient.activeDietPlan = dto.activeDietPlan ? 1 : 0;
+    }
+
+    return this.patientsRepository.save(patient);
   }
 
   async remove(id: number): Promise<void> {

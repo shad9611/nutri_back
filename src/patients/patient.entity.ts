@@ -1,77 +1,171 @@
-import {
-  Column,
-  CreateDateColumn,
-  DeleteDateColumn,
-  Entity,
-  Index,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-} from 'typeorm';
-import { PatientGender, PatientStatus } from './patient.enums';
+/**
+ * AUTO-GENERATED FILE.
+ *
+ * Source table: patients
+ * DO NOT EDIT MANUALLY.
+ */
 
-@Entity({ name: 'patients' })
-@Index('IDX_patients_status_created_at', ['status', 'createdAt'])
-@Index('IDX_patients_name', ['name'])
-export class Patient {
-  @PrimaryGeneratedColumn('increment', { type: 'int', unsigned: true })
+import {
+  Diets,
+  MealHistory,
+  ProgressRecords,
+} from 'src/database/generated/entities';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+
+@Entity('patients')
+export class Patients {
+  @PrimaryGeneratedColumn({
+    type: 'int',
+    name: 'id',
+    unsigned: true,
+  })
   id!: number;
 
   @Column({
-    name: 'legacy_id',
     type: 'char',
+    name: 'legacy_id',
+    nullable: false,
     length: 36,
-    nullable: true,
-    unique: true,
   })
-  legacyId!: string | null;
+  legacyId!: string;
 
-  @Column({ type: 'varchar', length: 150 })
+  @Column({
+    type: 'varchar',
+    name: 'name',
+    nullable: false,
+    length: 150,
+  })
   name!: string;
 
-  @Column({ type: 'varchar', length: 254, unique: true })
+  @Column({
+    type: 'varchar',
+    name: 'email',
+    nullable: false,
+    length: 254,
+  })
   email!: string;
 
-  @Column({ type: 'varchar', length: 30 })
+  @Column({
+    type: 'varchar',
+    name: 'phone',
+    nullable: false,
+    length: 30,
+  })
   phone!: string;
 
-  @Column({ type: 'tinyint', unsigned: true })
+  @Column({
+    type: 'tinyint',
+    name: 'age',
+    nullable: false,
+    unsigned: true,
+    precision: 3,
+    scale: 0,
+  })
   age!: number;
 
-  @Column({ type: 'enum', enum: PatientGender })
-  gender!: PatientGender;
+  @Column({
+    type: 'enum',
+    name: 'gender',
+    nullable: false,
+    length: 6,
+    enum: ['female', 'male', 'other'],
+  })
+  gender!: 'female' | 'male' | 'other';
 
-  @Column({ type: 'decimal', precision: 5, scale: 2, nullable: true })
-  height!: string | null;
+  @Column({
+    type: 'decimal',
+    name: 'height',
+    nullable: true,
+    precision: 5,
+    scale: 2,
+  })
+  height!: number | null;
 
-  @Column({ type: 'decimal', precision: 5, scale: 2, nullable: true })
-  weight!: string | null;
+  @Column({
+    type: 'decimal',
+    name: 'weight',
+    nullable: true,
+    precision: 5,
+    scale: 2,
+  })
+  weight!: number | null;
 
-  @Column({ type: 'varchar', length: 500, nullable: true })
-  objective!: string | null;
+  @Column({
+    type: 'varchar',
+    name: 'objective',
+    nullable: true,
+    length: 500,
+  })
+  objective!: string;
 
-  @Column({ name: 'medical_history', type: 'text', nullable: true })
-  medicalHistory!: string | null;
+  @Column({
+    type: 'text',
+    name: 'medical_history',
+    nullable: true,
+    length: 65535,
+  })
+  medicalHistory!: string;
 
-  @Column({ type: 'text', nullable: true })
-  allergies!: string | null;
+  @Column({
+    type: 'text',
+    name: 'allergies',
+    nullable: true,
+    length: 65535,
+  })
+  allergies!: string;
 
-  @Column({ type: 'enum', enum: PatientStatus, default: PatientStatus.ACTIVE })
-  status!: PatientStatus;
+  @Column({
+    type: 'enum',
+    name: 'status',
+    nullable: false,
+    length: 8,
+    enum: ['active', 'inactive'],
+    default: 'active',
+  })
+  status!: 'active' | 'inactive';
 
-  @Column({ name: 'active_diet_plan', type: 'boolean', default: false })
-  activeDietPlan!: boolean;
+  @Column({
+    type: 'tinyint',
+    name: 'active_diet_plan',
+    nullable: false,
+    precision: 3,
+    scale: 0,
+    default: '0',
+  })
+  activeDietPlan!: number;
 
-  @CreateDateColumn({ name: 'created_at', type: 'datetime', precision: 6 })
+  @Column({
+    type: 'datetime',
+    name: 'created_at',
+    nullable: false,
+    default: () => 'CURRENT_TIMESTAMP(6)',
+  })
   createdAt!: Date;
 
-  @UpdateDateColumn({ name: 'updated_at', type: 'datetime', precision: 6 })
+  @Column({
+    type: 'datetime',
+    name: 'updated_at',
+    nullable: false,
+    default: () => 'CURRENT_TIMESTAMP(6)',
+  })
   updatedAt!: Date;
 
-  @DeleteDateColumn({
-    name: 'deleted_at',
+  @Column({
     type: 'datetime',
-    precision: 6,
+    name: 'deleted_at',
     nullable: true,
   })
-  deletedAt!: Date | null;
+  deletedAt!: Date;
+
+  @OneToMany(() => Diets, (diets) => diets.patient)
+  diets!: Diets[];
+
+  @OneToMany(() => MealHistory, (mealHistory) => mealHistory.patient)
+  mealHistory!: MealHistory[];
+
+  @OneToMany(
+    () => ProgressRecords,
+    (progressRecords) => progressRecords.patient,
+  )
+  progressRecords!: ProgressRecords[];
 }

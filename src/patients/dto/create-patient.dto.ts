@@ -43,29 +43,29 @@ export class CreatePatientDto {
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(30)
   @Max(300)
-  height?: number;
+  height?: number | null;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(1)
   @Max(500)
-  weight?: number;
+  weight?: number | null;
 
   @IsOptional()
   @IsString()
   @Length(0, 500)
-  objective?: string;
+  objective?: string | null;
 
   @IsOptional()
   @IsString()
   @Length(0, 10000)
-  medicalHistory?: string;
+  medicalHistory?: string | null;
 
   @IsOptional()
   @IsString()
   @Length(0, 10000)
-  allergies?: string;
+  allergies?: string | null;
 
   @IsOptional()
   @IsEnum(PatientStatus)
@@ -74,5 +74,5 @@ export class CreatePatientDto {
   @IsOptional()
   @Type(() => Boolean)
   @IsBoolean()
-  activeDietPlan?: boolean;
+  activeDietPlan?: number;
 }
