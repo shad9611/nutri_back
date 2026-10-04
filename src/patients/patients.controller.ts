@@ -15,7 +15,7 @@ import { CreatePatientDto } from './dto/create-patient.dto';
 import { ListPatientsQueryDto } from './dto/list-patients-query.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { PatientsService } from './patients.service';
-import { Patients } from 'src/database/generated/entities';
+import { Patients } from './patient.entity';
 
 class PatientIdParam {
   @Type(() => Number)

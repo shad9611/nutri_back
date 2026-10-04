@@ -5,12 +5,11 @@
  * DO NOT EDIT MANUALLY.
  */
 
-import {
-  Diets,
-  MealHistory,
-  ProgressRecords,
-} from 'src/database/generated/entities';
 import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+
+import { MealHistory } from '../clinical/entities/meal-history.entity.js';
+import { Diets } from '../clinical/entities/diet.entity.js';
+import { ProgressRecords } from '../clinical/entities/progress-record.entity.js';
 
 @Entity('patients')
 export class Patients {
@@ -67,7 +66,6 @@ export class Patients {
     type: 'enum',
     name: 'gender',
     nullable: false,
-    length: 6,
     enum: ['female', 'male', 'other'],
   })
   gender!: 'female' | 'male' | 'other';
@@ -96,29 +94,26 @@ export class Patients {
     nullable: true,
     length: 500,
   })
-  objective!: string;
+  objective!: string | null;
 
   @Column({
     type: 'text',
     name: 'medical_history',
     nullable: true,
-    length: 65535,
   })
-  medicalHistory!: string;
+  medicalHistory!: string | null;
 
   @Column({
     type: 'text',
     name: 'allergies',
     nullable: true,
-    length: 65535,
   })
-  allergies!: string;
+  allergies!: string | null;
 
   @Column({
     type: 'enum',
     name: 'status',
     nullable: false,
-    length: 8,
     enum: ['active', 'inactive'],
     default: 'active',
   })

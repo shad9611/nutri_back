@@ -8,7 +8,7 @@ import { Repository } from 'typeorm';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { ListPatientsQueryDto } from './dto/list-patients-query.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
-import { Patients } from 'src/database/generated/entities';
+import { Patients } from './patient.entity';
 
 @Injectable()
 export class PatientsService {

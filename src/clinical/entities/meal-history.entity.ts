@@ -1,7 +1,7 @@
 /**
  * AUTO-GENERATED FILE.
  *
- * Source table: progress_records
+ * Source table: meal_history
  * DO NOT EDIT MANUALLY.
  */
 
@@ -10,12 +10,14 @@ import {
   Entity,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { Patients } from './patient.entity';
+import { Patients } from '../../patients/patient.entity.js';
+import { MealHistoryChanges } from './meal-history-change.js';
 
-@Entity('progress_records')
-export class ProgressRecords {
+@Entity('meal_history')
+export class MealHistory {
   @PrimaryGeneratedColumn({
     type: 'int',
     name: 'id',
@@ -34,56 +36,42 @@ export class ProgressRecords {
   patientId!: number;
 
   @Column({
-    type: 'date',
-    name: 'record_date',
+    type: 'varchar',
+    name: 'name',
     nullable: false,
+    length: 150,
   })
-  recordDate!: Date;
+  name!: string;
 
   @Column({
-    type: 'decimal',
-    name: 'weight',
+    type: 'varchar',
+    name: 'meal_time',
     nullable: false,
-    precision: 5,
-    scale: 2,
+    length: 20,
   })
-  weight!: number;
+  mealTime!: string;
+
+  @Column({
+    type: 'text',
+    name: 'foods',
+    nullable: false,
+  })
+  foods!: string;
 
   @Column({
     type: 'int',
-    name: 'calories_consumed',
-    nullable: true,
+    name: 'calories',
+    nullable: false,
     unsigned: true,
     precision: 10,
     scale: 0,
   })
-  caloriesConsumed!: number;
-
-  @Column({
-    type: 'int',
-    name: 'calories_target',
-    nullable: true,
-    unsigned: true,
-    precision: 10,
-    scale: 0,
-  })
-  caloriesTarget!: number;
-
-  @Column({
-    type: 'tinyint',
-    name: 'satisfaction_level',
-    nullable: true,
-    unsigned: true,
-    precision: 3,
-    scale: 0,
-  })
-  satisfactionLevel!: number;
+  calories!: number;
 
   @Column({
     type: 'text',
     name: 'notes',
     nullable: true,
-    length: 65535,
   })
   notes!: string;
 
@@ -97,15 +85,29 @@ export class ProgressRecords {
 
   @Column({
     type: 'datetime',
+    name: 'updated_at',
+    nullable: false,
+    default: () => 'CURRENT_TIMESTAMP(6)',
+  })
+  updatedAt!: Date;
+
+  @Column({
+    type: 'datetime',
     name: 'deleted_at',
     nullable: true,
   })
   deletedAt!: Date;
 
-  @ManyToOne(() => Patients, (patients) => patients.progressRecords)
+  @ManyToOne(() => Patients, (patients) => patients.mealHistory)
   @JoinColumn({
     name: 'patient_id',
     referencedColumnName: 'id',
   })
   patient!: Patients;
+
+  @OneToMany(
+    () => MealHistoryChanges,
+    (mealHistoryChanges) => mealHistoryChanges.mealHistory,
+  )
+  mealHistoryChanges!: MealHistoryChanges[];
 }

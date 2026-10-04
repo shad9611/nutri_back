@@ -1,7 +1,7 @@
 /**
  * AUTO-GENERATED FILE.
  *
- * Source table: meal_history
+ * Source table: diets
  * DO NOT EDIT MANUALLY.
  */
 
@@ -13,11 +13,11 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { Patients } from './patient.entity.js';
-import { MealHistoryChanges } from './meal-history-change.js';
+import { Patients } from '../../patients/patient.entity.js';
+import { DietMeals } from './diet-meal.entity.js';
 
-@Entity('meal_history')
-export class MealHistory {
+@Entity('diets')
+export class Diets {
   @PrimaryGeneratedColumn({
     type: 'int',
     name: 'id',
@@ -28,12 +28,22 @@ export class MealHistory {
   @Column({
     type: 'int',
     name: 'patient_id',
-    nullable: false,
+    nullable: true,
     unsigned: true,
     precision: 10,
     scale: 0,
   })
   patientId!: number;
+
+  @Column({
+    type: 'int',
+    name: 'template_id',
+    nullable: true,
+    unsigned: true,
+    precision: 10,
+    scale: 0,
+  })
+  templateId!: number;
 
   @Column({
     type: 'varchar',
@@ -44,20 +54,18 @@ export class MealHistory {
   name!: string;
 
   @Column({
-    type: 'varchar',
-    name: 'meal_time',
+    type: 'date',
+    name: 'start_date',
     nullable: false,
-    length: 20,
   })
-  mealTime!: string;
+  startDate!: Date;
 
   @Column({
-    type: 'text',
-    name: 'foods',
-    nullable: false,
-    length: 65535,
+    type: 'date',
+    name: 'end_date',
+    nullable: true,
   })
-  foods!: string;
+  endDate!: Date;
 
   @Column({
     type: 'int',
@@ -70,12 +78,28 @@ export class MealHistory {
   calories!: number;
 
   @Column({
+    type: 'varchar',
+    name: 'objective',
+    nullable: true,
+    length: 500,
+  })
+  objective!: string;
+
+  @Column({
     type: 'text',
     name: 'notes',
     nullable: true,
-    length: 65535,
   })
   notes!: string;
+
+  @Column({
+    type: 'enum',
+    name: 'status',
+    nullable: false,
+    enum: ['active', 'completed'],
+    default: 'active',
+  })
+  status!: 'active' | 'completed';
 
   @Column({
     type: 'datetime',
@@ -100,16 +124,23 @@ export class MealHistory {
   })
   deletedAt!: Date;
 
-  @ManyToOne(() => Patients, (patients) => patients.mealHistory)
+  @ManyToOne(() => Patients, (patients) => patients.diets)
   @JoinColumn({
     name: 'patient_id',
     referencedColumnName: 'id',
   })
   patient!: Patients;
 
-  @OneToMany(
-    () => MealHistoryChanges,
-    (mealHistoryChanges) => mealHistoryChanges.mealHistory,
-  )
-  mealHistoryChanges!: MealHistoryChanges[];
+  @ManyToOne(() => Diets, (diets) => diets.derivedDiets)
+  @JoinColumn({
+    name: 'template_id',
+    referencedColumnName: 'id',
+  })
+  template!: Diets;
+
+  @OneToMany(() => Diets, (diets) => diets.template)
+  derivedDiets!: Diets[];
+
+  @OneToMany(() => DietMeals, (dietMeals) => dietMeals.diet)
+  dietMeals!: DietMeals[];
 }

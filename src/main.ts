@@ -44,11 +44,15 @@ async function bootstrap() {
 
   await app.listen(port, '0.0.0.0');
 
-  console.log(`🚀 API listening on port ${port}`);
-
-  console.log('PORT env:', process.env.PORT);
-  console.log('Configured port:', configService.get<number>('app.port'));
-  console.log('CORS origins:', configService.get<string[]>('app.corsOrigins'));
+  if (process.env.NODE_ENV === 'development') {
+    console.log(`🚀 API listening on port ${port}`);
+    console.log('PORT env:', process.env.PORT);
+    console.log('Configured port:', configService.get<number>('app.port'));
+    console.log(
+      'CORS origins:',
+      configService.get<string[]>('app.corsOrigins'),
+    );
+  }
 }
 
 void bootstrap();

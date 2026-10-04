@@ -53,7 +53,6 @@ export class DietMeals {
     type: 'text',
     name: 'foods',
     nullable: false,
-    length: 65535,
   })
   foods!: string;
 
@@ -71,7 +70,6 @@ export class DietMeals {
     type: 'text',
     name: 'notes',
     nullable: true,
-    length: 65535,
   })
   notes!: string;
 

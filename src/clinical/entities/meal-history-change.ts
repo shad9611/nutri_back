@@ -44,10 +44,9 @@ export class MealHistoryChanges {
   @Column({
     type: 'text',
     name: 'description',
-    nullable: false,
-    length: 65535,
+    nullable: true,
   })
-  description!: string;
+  description!: string | null;
 
   @Column({
     type: 'varchar',
