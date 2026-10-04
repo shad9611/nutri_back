@@ -23,10 +23,10 @@ export class Patients {
   @Column({
     type: 'char',
     name: 'legacy_id',
-    nullable: false,
+    nullable: true,
     length: 36,
   })
-  legacyId!: string;
+  legacyId!: string | null;
 
   @Column({
     type: 'varchar',
