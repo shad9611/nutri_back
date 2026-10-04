@@ -5,11 +5,18 @@
  * DO NOT EDIT MANUALLY.
  */
 
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  OneToMany,
+  OneToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 
 import { MealHistory } from '../clinical/entities/meal-history.entity.js';
 import { Diets } from '../clinical/entities/diet.entity.js';
 import { ProgressRecords } from '../clinical/entities/progress-record.entity.js';
+import { PatientNutritionConfig } from '../clinical/entities/patient-nutrition-config.entity.js';
 
 @Entity('patients')
 export class Patients {
@@ -155,4 +162,10 @@ export class Patients {
     (progressRecords) => progressRecords.patient,
   )
   progressRecords!: ProgressRecords[];
+
+  @OneToOne(
+    () => PatientNutritionConfig,
+    (nutritionConfig) => nutritionConfig.patient,
+  )
+  nutritionConfig!: PatientNutritionConfig;
 }

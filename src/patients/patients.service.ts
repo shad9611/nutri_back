@@ -3,30 +3,32 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { ListPatientsQueryDto } from './dto/list-patients-query.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { Patients } from './patient.entity';
+import { NutritionConfigService } from 'src/clinical/nutrition-config/nutrition-config.service';
+import { TransactionContext } from 'src/database/transaction/transaction-context.service';
 
 @Injectable()
 export class PatientsService {
   constructor(
-    @InjectRepository(Patients)
-    private readonly patientsRepository: Repository<Patients>,
+    private readonly transactionContext: TransactionContext,
+    private readonly nutritionConfigService: NutritionConfigService,
   ) {}
 
   async create(dto: CreatePatientDto): Promise<Patients> {
+    const patientsRepository = this.transactionContext.getRepository(Patients);
+
     const email = dto.email.trim().toLowerCase();
 
-    const exists = await this.patientsRepository.existsBy({ email });
+    const exists = await patientsRepository.existsBy({ email });
 
     if (exists) {
       throw new ConflictException('Ya existe un paciente con este email');
     }
 
-    const patient = this.patientsRepository.create({
+    const patient = patientsRepository.create({
       name: dto.name.trim(),
       email,
       phone: dto.phone.trim(),
@@ -44,12 +46,18 @@ export class PatientsService {
       activeDietPlan: dto.activeDietPlan ? 1 : 0,
     });
 
-    return this.patientsRepository.save(patient);
+    const savedPatient = await patientsRepository.save(patient);
+
+    await this.nutritionConfigService.create(savedPatient.id);
+
+    return savedPatient;
   }
 
   async findAll(query: ListPatientsQueryDto) {
+    const patientsRepository = this.transactionContext.getRepository(Patients);
+
     const { page, limit, search, status } = query;
-    const builder = this.patientsRepository
+    const builder = patientsRepository
       .createQueryBuilder('patient')
       .orderBy('patient.createdAt', 'DESC')
       .skip((page - 1) * limit)
@@ -70,18 +78,20 @@ export class PatientsService {
   }
 
   async findOne(id: number): Promise<Patients> {
-    const patient = await this.patientsRepository.findOneBy({ id });
+    const patientsRepository = this.transactionContext.getRepository(Patients);
+    const patient = await patientsRepository.findOneBy({ id });
     if (!patient) throw new NotFoundException('Paciente no encontrado');
     return patient;
   }
 
   async update(id: number, dto: UpdatePatientDto): Promise<Patients> {
+    const patientsRepository = this.transactionContext.getRepository(Patients);
     const patient = await this.findOne(id);
 
     if (dto.email) {
       const email = dto.email.trim().toLowerCase();
 
-      const exists = await this.patientsRepository.existsBy({ email });
+      const exists = await patientsRepository.existsBy({ email });
 
       if (exists && email !== patient.email) {
         throw new ConflictException('Ya existe un paciente con este email');
@@ -134,11 +144,12 @@ export class PatientsService {
       patient.activeDietPlan = dto.activeDietPlan ? 1 : 0;
     }
 
-    return this.patientsRepository.save(patient);
+    return patientsRepository.save(patient);
   }
 
   async remove(id: number): Promise<void> {
+    const patientsRepository = this.transactionContext.getRepository(Patients);
     await this.findOne(id);
-    await this.patientsRepository.softDelete(id);
+    await patientsRepository.softDelete(id);
   }
 }

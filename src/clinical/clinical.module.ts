@@ -9,6 +9,8 @@ import { MealHistory } from './entities/meal-history.entity';
 import { ProgressRecords } from './entities/progress-record.entity';
 import { HtmlToPdfService } from '../common/pdf/html-to-pdf.service';
 import { MealHistoryChanges } from './entities/meal-history-change';
+import { PatientNutritionConfig } from './entities/patient-nutrition-config.entity';
+import { Patients } from '../patients/patient.entity';
 
 @Module({
   imports: [
@@ -18,6 +20,8 @@ import { MealHistoryChanges } from './entities/meal-history-change';
       MealHistory,
       MealHistoryChanges,
       ProgressRecords,
+      PatientNutritionConfig,
+      Patients,
     ]),
   ],
   controllers: [ClinicalController],

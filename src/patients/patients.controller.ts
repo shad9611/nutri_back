@@ -8,6 +8,7 @@ import {
   Patch,
   Post,
   Query,
+  UseInterceptors,
 } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsInt, Min } from 'class-validator';
@@ -16,6 +17,7 @@ import { ListPatientsQueryDto } from './dto/list-patients-query.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { PatientsService } from './patients.service';
 import { Patients } from './patient.entity';
+import { TransactionInterceptor } from 'src/database/transaction/transaction.interceptor';
 
 class PatientIdParam {
   @Type(() => Number)
@@ -24,11 +26,14 @@ class PatientIdParam {
   id!: number;
 }
 
+export const Transactional = () => UseInterceptors(TransactionInterceptor);
+
 @Controller({ path: 'patients', version: '1' })
 export class PatientsController {
   constructor(private readonly patientsService: PatientsService) {}
 
   @Post()
+  @Transactional()
   create(@Body() dto: CreatePatientDto): Promise<Patients> {
     return this.patientsService.create(dto);
   }
