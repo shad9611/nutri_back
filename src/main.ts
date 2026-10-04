@@ -12,24 +12,43 @@ async function bootstrap() {
   const { httpAdapter } = app.get(HttpAdapterHost);
 
   app.use(helmet());
+
   app.enableCors({
     origin: configService.get<string[]>('app.corsOrigins') ?? false,
     credentials: true,
   });
+
   app.setGlobalPrefix('api');
-  app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
+
+  app.enableVersioning({
+    type: VersioningType.URI,
+    defaultVersion: '1',
+  });
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
-      transformOptions: { enableImplicitConversion: true },
+      transformOptions: {
+        enableImplicitConversion: true,
+      },
     }),
   );
+
   app.useGlobalFilters(new HttpExceptionFilter(httpAdapter));
   app.useGlobalInterceptors(new ResponseTransformInterceptor());
   app.enableShutdownHooks();
 
-  await app.listen(configService.getOrThrow<number>('app.port'));
+  const port = configService.getOrThrow<number>('app.port');
+
+  await app.listen(port, '0.0.0.0');
+
+  console.log(`🚀 API listening on port ${port}`);
+
+  console.log('PORT env:', process.env.PORT);
+  console.log('Configured port:', configService.get<number>('app.port'));
+  console.log('CORS origins:', configService.get<string[]>('app.corsOrigins'));
 }
+
 void bootstrap();
