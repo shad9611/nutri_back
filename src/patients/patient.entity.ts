@@ -21,14 +21,6 @@ export class Patients {
   id!: number;
 
   @Column({
-    type: 'char',
-    name: 'legacy_id',
-    nullable: true,
-    length: 36,
-  })
-  legacyId!: string | null;
-
-  @Column({
     type: 'varchar',
     name: 'name',
     nullable: false,

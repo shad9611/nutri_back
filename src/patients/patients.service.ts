@@ -27,7 +27,6 @@ export class PatientsService {
     }
 
     const patient = this.patientsRepository.create({
-      legacyId: null,
       name: dto.name.trim(),
       email,
       phone: dto.phone.trim(),
