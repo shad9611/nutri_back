@@ -15,16 +15,25 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const context = host.switchToHttp();
     const response = context.getResponse<unknown>();
     const request = context.getRequest<{ url: string }>();
+
     const status =
       exception instanceof HttpException
         ? exception.getStatus()
         : HttpStatus.INTERNAL_SERVER_ERROR;
-    const exceptionResponse: unknown =
+
+    const exceptionResponse =
       exception instanceof HttpException ? exception.getResponse() : undefined;
+
     const message =
-      typeof exceptionResponse === 'object' && exceptionResponse !== null
+      typeof exceptionResponse === 'object' &&
+      exceptionResponse !== null &&
+      'message' in exceptionResponse
         ? (exceptionResponse as { message?: string | string[] }).message
-        : (exceptionResponse ?? 'Error interno del servidor');
+        : exception instanceof Error
+          ? exception.message
+          : 'Error interno del servidor';
+
+    console.error('HTTP Exception:', exception);
 
     this.httpAdapter.reply(
       response,
