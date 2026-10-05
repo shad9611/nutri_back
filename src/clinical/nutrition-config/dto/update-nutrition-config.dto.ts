@@ -17,11 +17,11 @@ export class UpdateNutritionConfigDto {
   fatPercentage!: number;
 
   @IsNumber()
-  @Min(0.01)
+  @Min(0)
   waterMlPerKg!: number;
 
   @IsNumber()
-  @Min(0.01)
+  @Min(0)
   fiberGramsPer1000Kcal!: number;
 
   @IsIn(['fixed', 'percentage'])

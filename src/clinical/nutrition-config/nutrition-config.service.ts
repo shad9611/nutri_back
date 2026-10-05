@@ -3,6 +3,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Patients } from '../../patients/patient.entity.js';
 import { PatientNutritionConfig } from '../entities/patient-nutrition-config.entity.js';
 import { TransactionContext } from '../../database/transaction/transaction-context.service.js';
+import { UpdateNutritionConfigDto } from './dto/update-nutrition-config.dto.js';
 
 @Injectable()
 export class NutritionConfigService {
@@ -54,5 +55,38 @@ export class NutritionConfigService {
     });
 
     return nutritionConfigRepository.save(config);
+  }
+
+  async update(
+    patientId: number,
+    dto: UpdateNutritionConfigDto,
+  ): Promise<PatientNutritionConfig> {
+    const repository = this.transactionContext.getRepository(
+      PatientNutritionConfig,
+    );
+
+    const config = await repository.findOne({
+      where: { patientId },
+    });
+
+    if (!config) {
+      throw new NotFoundException(
+        'No existe configuración nutricional para este paciente.',
+      );
+    }
+
+    const isMacroValid =
+      dto.proteinPercentage + dto.carbohydratePercentage + dto.fatPercentage ===
+      100;
+
+    if (!isMacroValid) {
+      throw new NotFoundException(
+        'La suma de los porcentajes de proteína, carbohidratos y grasas debe ser igual a 100.',
+      );
+    }
+
+    repository.merge(config, dto);
+
+    return repository.save(config);
   }
 }
