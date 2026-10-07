@@ -5,7 +5,8 @@
  * DO NOT EDIT MANUALLY.
  */
 
-import { Patients } from 'src/patients/patient.entity';
+
+import { Patients } from '../../patients/patient.entity';
 import {
   Column,
   Entity,

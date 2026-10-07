@@ -13,8 +13,8 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { Patients } from '../../patients/patient.entity.js';
-import { DietMeals } from './diet-meal.entity.js';
+import { Patients } from '../../patients/patient.entity';
+import { DietMeals } from './diet-meal.entity';
 
 @Entity('diets')
 export class Diets {

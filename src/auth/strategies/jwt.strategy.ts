@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -21,8 +21,8 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   async validate(payload: { sub: number; email: string; role: string }) {
     const user = await this.usersService.findById(payload.sub);
 
-    if (!user.status) {
-      return null;
+     if (!user || !user.status) {
+      throw new UnauthorizedException('Sesión inválida');
     }
 
     return {

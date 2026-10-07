@@ -13,10 +13,10 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
-import { MealHistory } from '../clinical/entities/meal-history.entity.js';
-import { Diets } from '../clinical/entities/diet.entity.js';
-import { ProgressRecords } from '../clinical/entities/progress-record.entity.js';
-import { PatientNutritionConfig } from '../clinical/entities/patient-nutrition-config.entity.js';
+import { MealHistory } from '../clinical/entities/meal-history.entity';
+import { Diets } from '../clinical/entities/diet.entity';
+import { ProgressRecords } from '../clinical/entities/progress-record.entity';
+import { PatientNutritionConfig } from '../clinical/entities/patient-nutrition-config.entity';
 
 @Entity('patients')
 export class Patients {

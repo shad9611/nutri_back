@@ -1,7 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 
-import { TransactionContext } from './transaction-context.service.js';
-import { TransactionInterceptor } from './transaction.interceptor.js';
+import { TransactionContext } from './transaction-context.service';
+import { TransactionInterceptor } from './transaction.interceptor';
 
 @Global()
 @Module({

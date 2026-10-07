@@ -12,7 +12,7 @@ import {
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { MealHistory } from './meal-history.entity.js';
+import { MealHistory } from './meal-history.entity';
 
 @Entity('meal_history_changes')
 export class MealHistoryChanges {

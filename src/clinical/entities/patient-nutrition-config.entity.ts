@@ -6,7 +6,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
-import { Patients } from '../../patients/patient.entity.js';
+import { Patients } from '../../patients/patient.entity';
 
 @Entity('patient_nutrition_config')
 export class PatientNutritionConfig {

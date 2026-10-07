@@ -8,7 +8,7 @@ import { Diets } from './entities/diet.entity';
 import { MealHistory } from './entities/meal-history.entity';
 import { ProgressRecords } from './entities/progress-record.entity';
 import { HtmlToPdfService } from '../common/pdf/html-to-pdf.service';
-import { MealHistoryChanges } from './entities/meal-history-change';
+import { MealHistoryChanges } from './entities/meal-history-change.entity';
 import { PatientNutritionConfig } from './entities/patient-nutrition-config.entity';
 import { Patients } from '../patients/patient.entity';
 

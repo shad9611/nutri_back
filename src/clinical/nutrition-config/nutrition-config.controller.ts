@@ -8,9 +8,9 @@ import {
   Put,
 } from '@nestjs/common';
 
-import { NutritionConfigService } from './nutrition-config.service.js';
-import { PatientNutritionConfig } from '../entities/patient-nutrition-config.entity.js';
-import { UpdateNutritionConfigDto } from './dto/update-nutrition-config.dto.js';
+import { NutritionConfigService } from './nutrition-config.service';
+import { PatientNutritionConfig } from '../entities/patient-nutrition-config.entity';
+import { UpdateNutritionConfigDto } from './dto/update-nutrition-config.dto';
 
 @Controller('patients/:patientId/nutrition-config')
 export class NutritionConfigController {

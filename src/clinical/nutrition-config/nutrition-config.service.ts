@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 
-import { Patients } from '../../patients/patient.entity.js';
-import { PatientNutritionConfig } from '../entities/patient-nutrition-config.entity.js';
-import { TransactionContext } from '../../database/transaction/transaction-context.service.js';
-import { UpdateNutritionConfigDto } from './dto/update-nutrition-config.dto.js';
+import { Patients } from '../../patients/patient.entity';
+import { PatientNutritionConfig } from '../entities/patient-nutrition-config.entity';
+import { TransactionContext } from '../../database/transaction/transaction-context.service';
+import { UpdateNutritionConfigDto } from './dto/update-nutrition-config.dto';
 
 @Injectable()
 export class NutritionConfigService {
