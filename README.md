@@ -97,3 +97,28 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
 # nutri_back
+
+## Perfil, contraseña y almacenamiento de imágenes
+
+La API almacena los avatares en el endpoint S3 de SeaweedFS. Configura
+`STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`,
+`STORAGE_BUCKET` y `STORAGE_REGION` en el entorno de la API. Si API y SeaweedFS
+están en la misma red de Docker, usa el nombre del servicio de SeaweedFS como
+host (por ejemplo, `http://seaweedfs:8333`); si ejecutas la API fuera de Docker,
+usa el puerto publicado en el host (por ejemplo, `http://localhost:8333`).
+Al iniciar, la API comprueba el bucket y lo crea si SeaweedFS indica que aún no
+existe. SeaweedFS debe estar disponible antes de iniciar la API.
+
+Endpoints autenticados (requieren `Authorization: Bearer <token>`):
+
+- `POST /api/v1/users/me/avatar`: multipart/form-data con el campo `avatar`;
+  acepta JPG, PNG o WEBP hasta 5 MB.
+- `PATCH /api/v1/users/me/password`: JSON con `currentPassword` y
+  `newPassword` (mínimo 6 caracteres).
+- `DELETE /api/v1/users/me`: JSON con `currentPassword`; elimina la cuenta
+  lógicamente y borra su avatar del almacenamiento.
+
+El endpoint de avatar y `GET /api/v1/users/:id` devuelven `avatarUrl`, una URL
+firmada de corta duración. Aplica las migraciones de la base de datos antes de
+usar los endpoints; en particular, la migración `AddAvatarKeyToUsers` añade la
+columna que relaciona al usuario con el objeto de SeaweedFS.

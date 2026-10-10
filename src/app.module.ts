@@ -11,6 +11,9 @@ import { PatientsModule } from './patients/patients.module';
 import { ClinicalModule } from './clinical/clinical.module';
 import { UsersModule } from './users/user.module';
 import { AuthModule } from './auth/auth.module';
+import { NutritionConfigModule } from './clinical/nutrition-config/nutrition-config.module';
+import { DatabaseModule } from './database/transaction/transaction-module';
+import { StorageModule } from './storage/storage.module';
 
 @Module({
   imports: [
@@ -60,8 +63,11 @@ import { AuthModule } from './auth/auth.module';
     RedisModule,
     ...(process.env.NODE_ENV === 'test' ? [] : [PatientsModule]),
     ...(process.env.NODE_ENV === 'test' ? [] : [ClinicalModule]),
+    ...(process.env.NODE_ENV === 'test' ? [] : [NutritionConfigModule]),
+    DatabaseModule,
     UsersModule,
     AuthModule,
+    StorageModule,
   ],
   controllers: [AppController],
   providers: [

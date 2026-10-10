@@ -5,7 +5,7 @@
  * DO NOT EDIT MANUALLY.
  */
 
-import { Patients } from 'src/patients/patient.entity';
+import { Patients } from '../../patients/patient.entity';
 import {
   Column,
   Entity,
@@ -57,7 +57,7 @@ export class ProgressRecords {
     precision: 10,
     scale: 0,
   })
-  caloriesConsumed!: number;
+  caloriesConsumed!: number | null;
 
   @Column({
     type: 'int',
@@ -67,7 +67,7 @@ export class ProgressRecords {
     precision: 10,
     scale: 0,
   })
-  caloriesTarget!: number;
+  caloriesTarget!: number | null;
 
   @Column({
     type: 'tinyint',
@@ -77,14 +77,14 @@ export class ProgressRecords {
     precision: 3,
     scale: 0,
   })
-  satisfactionLevel!: number;
+  satisfactionLevel!: number | null;
 
   @Column({
     type: 'text',
     name: 'notes',
     nullable: true,
   })
-  notes!: string;
+  notes!: string | null;
 
   @Column({
     type: 'datetime',
@@ -99,7 +99,7 @@ export class ProgressRecords {
     name: 'deleted_at',
     nullable: true,
   })
-  deletedAt!: Date;
+  deletedAt!: Date | null;
 
   @ManyToOne(() => Patients, (patients) => patients.progressRecords)
   @JoinColumn({

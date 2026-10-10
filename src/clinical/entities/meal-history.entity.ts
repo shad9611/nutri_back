@@ -13,8 +13,8 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import { Patients } from '../../patients/patient.entity.js';
-import { MealHistoryChanges } from './meal-history-change.js';
+import { Patients } from '../../patients/patient.entity';
+import { MealHistoryChanges } from './meal-history-change.entity';
 
 @Entity('meal_history')
 export class MealHistory {
@@ -73,7 +73,7 @@ export class MealHistory {
     name: 'notes',
     nullable: true,
   })
-  notes!: string;
+  notes!: string | null;
 
   @Column({
     type: 'datetime',
@@ -96,7 +96,7 @@ export class MealHistory {
     name: 'deleted_at',
     nullable: true,
   })
-  deletedAt!: Date;
+  deletedAt!: Date | null;
 
   @ManyToOne(() => Patients, (patients) => patients.mealHistory)
   @JoinColumn({

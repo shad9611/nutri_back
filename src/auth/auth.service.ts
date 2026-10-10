@@ -11,12 +11,14 @@ import { User } from '../users/user.entity';
 import { UserRole } from '../users/user.enums';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { StorageService } from 'src/storage/storage.service';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
+    private readonly storageService: StorageService,
   ) {}
 
   async register(registerDto: RegisterDto) {
@@ -25,7 +27,6 @@ export class AuthService {
     const professionalLicense = registerDto.professionalLicense?.trim() || null;
 
     const existingUser = await this.usersService.findByEmail(email);
-
     if (existingUser) {
       throw new ConflictException('El correo electrónico ya está registrado');
     }
@@ -100,11 +101,15 @@ export class AuthService {
 
     return {
       accessToken,
-      user: this.toUserResponse(user),
+      user: await this.toUserResponse(user),
     };
   }
 
-  private toUserResponse(user: User) {
+  private async toUserResponse(user: User) {
+    const avatarUrl = user.avatarKey
+      ? await this.storageService.getSignedUrl(user.avatarKey)
+      : null;
+
     return {
       id: user.id,
       name: user.name,
@@ -113,6 +118,7 @@ export class AuthService {
       professionalLicense: user.professionalLicense,
       professionalLicenseStatus: user.professionalLicenseStatus,
       status: user.status,
+      avatarUrl,
     };
   }
 }

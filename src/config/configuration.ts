@@ -116,6 +116,13 @@ export const configuration = () => ({
     port: Number(process.env.REDIS_PORT ?? 6379),
     password: process.env.REDIS_PASSWORD,
   },
+  storage: {
+    endpoint: process.env.STORAGE_ENDPOINT || 'http://localhost:8333',
+    accessKey: process.env.STORAGE_ACCESS_KEY || 'admin',
+    secretKey: process.env.STORAGE_SECRET_KEY || 'admin',
+    bucket: process.env.STORAGE_BUCKET || 'nutri-track',
+    region: process.env.STORAGE_REGION || 'us-east-1',
+  },
   throttle: {
     ttl: Number(process.env.THROTTLE_TTL ?? 60000),
     limit: Number(process.env.THROTTLE_LIMIT ?? 100),
