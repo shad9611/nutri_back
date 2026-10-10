@@ -71,7 +71,7 @@ export class DietMeals {
     name: 'notes',
     nullable: true,
   })
-  notes!: string;
+  notes!: string | null;
 
   @Column({
     type: 'smallint',

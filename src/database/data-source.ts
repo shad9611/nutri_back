@@ -1,7 +1,5 @@
 import 'reflect-metadata';
-import { config } from 'dotenv';
 import { DataSource } from 'typeorm';
-config({ path: '.env.local' });
 
 export default new DataSource({
   type: 'mysql',

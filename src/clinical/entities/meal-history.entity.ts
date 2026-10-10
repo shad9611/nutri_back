@@ -73,7 +73,7 @@ export class MealHistory {
     name: 'notes',
     nullable: true,
   })
-  notes!: string;
+  notes!: string | null;
 
   @Column({
     type: 'datetime',
@@ -96,7 +96,7 @@ export class MealHistory {
     name: 'deleted_at',
     nullable: true,
   })
-  deletedAt!: Date;
+  deletedAt!: Date | null;
 
   @ManyToOne(() => Patients, (patients) => patients.mealHistory)
   @JoinColumn({

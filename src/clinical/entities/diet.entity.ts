@@ -33,7 +33,7 @@ export class Diets {
     precision: 10,
     scale: 0,
   })
-  patientId!: number;
+  patientId!: number | null;
 
   @Column({
     type: 'int',
@@ -43,7 +43,7 @@ export class Diets {
     precision: 10,
     scale: 0,
   })
-  templateId!: number;
+  templateId!: number | null;
 
   @Column({
     type: 'varchar',
@@ -65,7 +65,7 @@ export class Diets {
     name: 'end_date',
     nullable: true,
   })
-  endDate!: Date;
+  endDate!: Date | null;
 
   @Column({
     type: 'int',
@@ -83,14 +83,14 @@ export class Diets {
     nullable: true,
     length: 500,
   })
-  objective!: string;
+  objective!: string | null;
 
   @Column({
     type: 'text',
     name: 'notes',
     nullable: true,
   })
-  notes!: string;
+  notes!: string | null;
 
   @Column({
     type: 'enum',
@@ -122,7 +122,7 @@ export class Diets {
     name: 'deleted_at',
     nullable: true,
   })
-  deletedAt!: Date;
+  deletedAt!: Date | null;
 
   @ManyToOne(() => Patients, (patients) => patients.diets)
   @JoinColumn({

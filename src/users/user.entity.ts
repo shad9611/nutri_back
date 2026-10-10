@@ -63,6 +63,14 @@ export class User {
   professionalLicenseStatus!: ProfessionalLicenseStatus | null;
 
   @Column({
+    name: 'avatar_key',
+    type: 'varchar',
+    length: 500,
+    nullable: true,
+  })
+  avatarKey!: string | null;
+
+  @Column({
     type: 'boolean',
     default: true,
   })

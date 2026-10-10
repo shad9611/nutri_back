@@ -13,6 +13,7 @@ import { UsersModule } from './users/user.module';
 import { AuthModule } from './auth/auth.module';
 import { NutritionConfigModule } from './clinical/nutrition-config/nutrition-config.module';
 import { DatabaseModule } from './database/transaction/transaction-module';
+import { StorageModule } from './storage/storage.module';
 
 @Module({
   imports: [
@@ -66,6 +67,7 @@ import { DatabaseModule } from './database/transaction/transaction-module';
     DatabaseModule,
     UsersModule,
     AuthModule,
+    StorageModule,
   ],
   controllers: [AppController],
   providers: [

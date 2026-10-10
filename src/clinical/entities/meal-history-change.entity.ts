@@ -54,7 +54,7 @@ export class MealHistoryChanges {
     nullable: true,
     length: 150,
   })
-  modifiedBy!: string;
+  modifiedBy!: string | null;
 
   @Column({
     type: 'datetime',

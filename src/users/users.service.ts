@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -8,6 +9,7 @@ import { Repository } from 'typeorm';
 
 import { User } from './user.entity';
 import { ProfessionalLicenseStatus, UserRole } from './user.enums';
+import { StorageService } from 'src/storage/storage.service';
 
 interface CreateUserData {
   name: string;
@@ -23,6 +25,7 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+    private readonly storageService: StorageService,
   ) {}
 
   async findById(id: number): Promise<User> {
@@ -106,5 +109,51 @@ export class UsersService {
     const user = await this.findById(id);
 
     await this.usersRepository.softRemove(user);
+  }
+
+  async updateAvatar(userId: number, file: Express.Multer.File): Promise<User> {
+    const user = await this.findById(userId);
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    if (!file) {
+      throw new BadRequestException('La imagen es requerida');
+    }
+
+    const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+    if (!allowedMimeTypes.includes(file.mimetype)) {
+      throw new BadRequestException(
+        'Solo se permiten imágenes JPG, PNG o WEBP',
+      );
+    }
+
+    const maxSize = 5 * 1024 * 1024;
+
+    if (file.size > maxSize) {
+      throw new BadRequestException('La imagen no puede superar los 5 MB');
+    }
+
+    const extensionMap: Record<string, string> = {
+      'image/jpeg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+    };
+
+    const extension = extensionMap[file.mimetype];
+
+    const avatarKey = `avatars/${userId}.${extension}`;
+
+    if (user.avatarKey) {
+      await this.storageService.delete(user.avatarKey);
+    }
+
+    await this.storageService.upload(avatarKey, file.buffer, file.mimetype);
+
+    user.avatarKey = avatarKey;
+
+    return this.usersRepository.save(user);
   }
 }

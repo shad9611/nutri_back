@@ -1,16 +1,27 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { Diets } from './entities/diet.entity';
+import { DietMeals } from './entities/diet-meal.entity';
+import { MealHistory } from './entities/meal-history.entity';
+import { MealHistoryChanges } from './entities/meal-history-change.entity';
+import { ProgressRecords } from './entities/progress-record.entity';
+import { Patients } from '../patients/patient.entity';
+
+import { DietsService } from './services/diets.service';
+import { DietMealsService } from './services/diet-meals.service';
+import { MealHistoryService } from './services/meal-history.service';
+import { MealHistoryChangesService } from './services/meal-history-changes.service';
+
 import { ClinicalController } from './clinical.controller';
 import { ClinicalService } from './clinical.service';
-import { DietMeals } from './entities/diet-meal.entity';
-import { Diets } from './entities/diet.entity';
-import { MealHistory } from './entities/meal-history.entity';
-import { ProgressRecords } from './entities/progress-record.entity';
-import { HtmlToPdfService } from '../common/pdf/html-to-pdf.service';
-import { MealHistoryChanges } from './entities/meal-history-change.entity';
-import { PatientNutritionConfig } from './entities/patient-nutrition-config.entity';
-import { Patients } from '../patients/patient.entity';
+import { DietsController } from './controllers/diets.controller';
+import { DietMealsController } from './controllers/diet-meals.controller';
+import { MealHistoryController } from './controllers/meal-history.controller';
+import { MealHistoryChangesController } from './controllers/meal-history-changes.controller';
+import { ProgressRecordController } from './controllers/progress-record.controller';
+import { ProgressRecordService } from './services/progress-record.service';
+import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
 
 @Module({
   imports: [
@@ -20,11 +31,33 @@ import { Patients } from '../patients/patient.entity';
       MealHistory,
       MealHistoryChanges,
       ProgressRecords,
-      PatientNutritionConfig,
       Patients,
     ]),
   ],
-  controllers: [ClinicalController],
-  providers: [ClinicalService, HtmlToPdfService],
+  controllers: [
+    DietsController,
+    DietMealsController,
+    MealHistoryController,
+    MealHistoryChangesController,
+    ClinicalController,
+    ProgressRecordController,
+  ],
+  providers: [
+    DietsService,
+    DietMealsService,
+    MealHistoryService,
+    MealHistoryChangesService,
+    ClinicalService,
+    ProgressRecordService,
+    HtmlToPdfService,
+  ],
+  exports: [
+    DietsService,
+    DietMealsService,
+    MealHistoryService,
+    MealHistoryChangesService,
+    ProgressRecordService,
+    HtmlToPdfService,
+  ],
 })
 export class ClinicalModule {}
