@@ -12,6 +12,7 @@ import { CreateMealHistoryChangeDto } from '../dto/create-meal-history-change.dt
 
 @Controller({
   path: 'meal-history/:mealHistoryId/changes',
+  version: '1',
 })
 export class MealHistoryChangesController {
   constructor(

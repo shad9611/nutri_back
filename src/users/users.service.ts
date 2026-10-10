@@ -3,7 +3,10 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
+import * as argon2 from 'argon2';
+import { randomUUID } from 'crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
@@ -89,10 +92,18 @@ export class UsersService {
     return this.usersRepository.save(user);
   }
 
-  async updatePassword(id: number, passwordHash: string): Promise<void> {
+  async updatePassword(
+    id: number,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<void> {
     const user = await this.findById(id);
 
-    user.passwordHash = passwordHash;
+    if (!(await argon2.verify(user.passwordHash, currentPassword))) {
+      throw new UnauthorizedException('La contraseña actual es incorrecta');
+    }
+
+    user.passwordHash = await argon2.hash(newPassword);
 
     await this.usersRepository.save(user);
   }
@@ -105,8 +116,16 @@ export class UsersService {
     await this.usersRepository.save(user);
   }
 
-  async delete(id: number): Promise<void> {
+  async delete(id: number, currentPassword: string): Promise<void> {
     const user = await this.findById(id);
+
+    if (!(await argon2.verify(user.passwordHash, currentPassword))) {
+      throw new UnauthorizedException('La contraseña actual es incorrecta');
+    }
+
+    if (user.avatarKey) {
+      await this.storageService.delete(user.avatarKey);
+    }
 
     await this.usersRepository.softRemove(user);
   }
@@ -143,17 +162,19 @@ export class UsersService {
     };
 
     const extension = extensionMap[file.mimetype];
-
-    const avatarKey = `avatars/${userId}.${extension}`;
-
-    if (user.avatarKey) {
-      await this.storageService.delete(user.avatarKey);
-    }
+    const previousAvatarKey = user.avatarKey;
+    const avatarKey = `avatars/${userId}/${randomUUID()}.${extension}`;
 
     await this.storageService.upload(avatarKey, file.buffer, file.mimetype);
 
     user.avatarKey = avatarKey;
 
-    return this.usersRepository.save(user);
+    const savedUser = await this.usersRepository.save(user);
+
+    if (previousAvatarKey) {
+      await this.storageService.delete(previousAvatarKey);
+    }
+
+    return savedUser;
   }
 }

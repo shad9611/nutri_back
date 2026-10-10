@@ -14,7 +14,7 @@ import { DietMealsService } from '../services/diet-meals.service';
 import { CreateDietMealDto } from '../dto/create-diet-meal.dto';
 import { UpdateDietMealDto } from '../dto/update-diet-meal.dto';
 
-@Controller({ path: 'diet_meals' })
+@Controller({ path: 'diet_meals', version: '1' })
 export class DietMealsController {
   constructor(private readonly dietMealsService: DietMealsService) {}
 

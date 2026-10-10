@@ -14,7 +14,7 @@ import { MealHistoryService } from '../services/meal-history.service';
 import { CreateMealHistoryDto } from '../dto/create-meal-history.dto';
 import { UpdateMealHistoryDto } from '../dto/update-meal-history.dto';
 
-@Controller({ path: 'meal_history' })
+@Controller({ path: 'meal_history', version: '1' })
 export class MealHistoryController {
   constructor(private readonly mealHistoryService: MealHistoryService) {}
 

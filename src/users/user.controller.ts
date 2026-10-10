@@ -1,6 +1,11 @@
 import {
+  Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
   Param,
   ParseIntPipe,
   Post,
@@ -9,15 +14,28 @@ import {
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import { Request } from 'express';
 
 import { UsersService } from './users.service';
 import { User } from './user.entity';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { StorageService } from 'src/storage/storage.service';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import { DeleteAccountDto } from './dto/delete-account.dto';
+
+type AuthenticatedRequest = Request & {
+  user: {
+    id: number;
+  };
+};
 
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly storageService: StorageService,
+  ) {}
 
   @Get(':id')
   async findById(@Param('id', ParseIntPipe) id: number) {
@@ -26,7 +44,7 @@ export class UsersController {
     return this.toResponse(user);
   }
 
-  private toResponse(user: Partial<User>) {
+  private async toResponse(user: Partial<User>) {
     return {
       id: user.id,
       name: user.name,
@@ -35,23 +53,54 @@ export class UsersController {
       professionalLicense: user.professionalLicense,
       professionalLicenseStatus: user.professionalLicenseStatus,
       status: user.status,
-      avatar: user.avatarKey,
+      avatarUrl: user.avatarKey
+        ? await this.storageService.getSignedUrl(user.avatarKey)
+        : null,
     };
   }
 
   @Post('me/avatar')
   @UseGuards(JwtAuthGuard)
-  @UseInterceptors(FileInterceptor('avatar'))
+  @UseInterceptors(
+    FileInterceptor('avatar', { limits: { fileSize: 5 * 1024 * 1024 } }),
+  )
   async updateAvatar(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @UploadedFile() file: Express.Multer.File,
   ) {
-    console.log('REQ USER:', req);
-    console.log('REQ HEADERS:', req.headers);
+    const user = await this.usersService.updateAvatar(req.user.id, file);
 
-    return {
-      user: req,
-      hasFile: !!file,
-    };
+    return this.toResponse(user);
+  }
+
+  @Patch('me/password')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async updatePassword(
+    @Req() req: AuthenticatedRequest,
+    @Body() changePasswordDto: ChangePasswordDto,
+  ) {
+    await this.usersService.updatePassword(
+      req.user.id,
+      changePasswordDto.currentPassword,
+      changePasswordDto.newPassword,
+    );
+
+    return { message: 'Contraseña actualizada correctamente' };
+  }
+
+  @Delete('me')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async deleteAccount(
+    @Req() req: AuthenticatedRequest,
+    @Body() deleteAccountDto: DeleteAccountDto,
+  ) {
+    await this.usersService.delete(
+      req.user.id,
+      deleteAccountDto.currentPassword,
+    );
+
+    return { message: 'Cuenta eliminada correctamente' };
   }
 }
