@@ -70,6 +70,10 @@ class EnvironmentVariables {
   @IsInt()
   @Min(1)
   THROTTLE_LIMIT: number = 100;
+
+  @IsOptional()
+  @IsIn(['true', 'false'])
+  STORAGE_ENABLED: string = 'true';
 }
 
 export function validateEnvironment(config: Record<string, unknown>) {
@@ -117,6 +121,7 @@ export const configuration = () => ({
     password: process.env.REDIS_PASSWORD,
   },
   storage: {
+    enabled: process.env.STORAGE_ENABLED !== 'false',
     endpoint: process.env.STORAGE_ENDPOINT || 'http://localhost:8333',
     accessKey: process.env.STORAGE_ACCESS_KEY || 'admin',
     secretKey: process.env.STORAGE_SECRET_KEY || 'admin',
