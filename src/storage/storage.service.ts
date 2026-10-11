@@ -8,7 +8,12 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
@@ -17,8 +22,10 @@ export class StorageService implements OnModuleInit {
 
   private readonly client: S3Client;
   private readonly bucket: string;
+  private readonly enabled: boolean;
 
   constructor(private readonly configService: ConfigService) {
+    this.enabled = this.configService.getOrThrow<boolean>('storage.enabled');
     this.bucket = this.configService.getOrThrow<string>('storage.bucket');
 
     this.client = new S3Client({
@@ -34,6 +41,11 @@ export class StorageService implements OnModuleInit {
   }
 
   async onModuleInit(): Promise<void> {
+    if (!this.enabled) {
+      this.logger.log('Storage is disabled');
+      return;
+    }
+
     await this.ensureBucket();
   }
 
@@ -67,6 +79,8 @@ export class StorageService implements OnModuleInit {
     body: Buffer,
     contentType: string,
   ): Promise<string> {
+    this.ensureEnabled();
+
     await this.client.send(
       new PutObjectCommand({
         Bucket: this.bucket,
@@ -80,6 +94,10 @@ export class StorageService implements OnModuleInit {
   }
 
   async delete(key: string): Promise<void> {
+    if (!this.enabled) {
+      return;
+    }
+
     await this.client.send(
       new DeleteObjectCommand({
         Bucket: this.bucket,
@@ -88,7 +106,11 @@ export class StorageService implements OnModuleInit {
     );
   }
 
-  async getSignedUrl(key: string, expiresIn = 3600): Promise<string> {
+  async getSignedUrl(key: string, expiresIn = 3600): Promise<string | null> {
+    if (!this.enabled) {
+      return null;
+    }
+
     const command = new GetObjectCommand({
       Bucket: this.bucket,
       Key: key,
@@ -97,5 +119,13 @@ export class StorageService implements OnModuleInit {
     return getSignedUrl(this.client, command, {
       expiresIn,
     });
+  }
+
+  private ensureEnabled(): void {
+    if (!this.enabled) {
+      throw new ServiceUnavailableException(
+        'El almacenamiento de imágenes está deshabilitado',
+      );
+    }
   }
 }

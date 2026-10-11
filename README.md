@@ -101,13 +101,18 @@ Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
 ## Perfil, contraseña y almacenamiento de imágenes
 
 La API almacena los avatares en el endpoint S3 de SeaweedFS. Configura
-`STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`,
+`STORAGE_ENABLED`, `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`,
 `STORAGE_BUCKET` y `STORAGE_REGION` en el entorno de la API. Si API y SeaweedFS
 están en la misma red de Docker, usa el nombre del servicio de SeaweedFS como
 host (por ejemplo, `http://seaweedfs:8333`); si ejecutas la API fuera de Docker,
 usa el puerto publicado en el host (por ejemplo, `http://localhost:8333`).
+Para ejecutar la API sin un servicio de almacenamiento (por ejemplo, en Railway
+para pruebas), configura `STORAGE_ENABLED=false`. En ese modo no se intenta
+conectar al iniciar, no se generan URLs de avatar y la carga de avatares responde
+con `503 Service Unavailable`. Por defecto, el almacenamiento está habilitado.
 Al iniciar, la API comprueba el bucket y lo crea si SeaweedFS indica que aún no
-existe. SeaweedFS debe estar disponible antes de iniciar la API.
+existe. Con `STORAGE_ENABLED=true`, SeaweedFS debe estar disponible antes de
+iniciar la API.
 
 Endpoints autenticados (requieren `Authorization: Bearer <token>`):
 
