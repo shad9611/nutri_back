@@ -10,6 +10,8 @@ import { Patients } from '../../patients/patient.entity';
 import { CreateDietDto } from '../dto/create-diet.dto';
 import { UpdateDietDto } from '../dto/update-diet.dto';
 import { Diets } from '../entities/diet.entity';
+import { PatientAccessService } from '../../patients/patient-access.service';
+import { PatientPermission } from '../../patients/patient-professional-access.entity';
 
 @Injectable()
 export class DietsService {
@@ -19,20 +21,42 @@ export class DietsService {
 
     @InjectRepository(Patients)
     private readonly patientsRepository: Repository<Patients>,
+    private readonly patientAccessService: PatientAccessService,
   ) {}
 
-  async list(patientId?: number): Promise<Diets[]> {
-    return this.dietsRepository.find({
-      where: {
-        deletedAt: IsNull(),
-        ...(patientId !== undefined ? { patientId } : {}),
-      },
-      relations: { dietMeals: true },
-      order: { id: 'DESC' },
-    });
+  async list(patientId: number | undefined, userId: number): Promise<Diets[]> {
+    await this.patientAccessService.requireProfessionalUser(userId);
+    const builder = this.dietsRepository
+      .createQueryBuilder('diet')
+      .leftJoinAndSelect('diet.dietMeals', 'dietMeal')
+      .where('diet.deletedAt IS NULL')
+      .orderBy('diet.id', 'DESC');
+
+    if (patientId !== undefined) {
+      await this.patientAccessService.requirePatientPermission(
+        patientId,
+        userId,
+        'reader',
+      );
+      builder.andWhere('diet.patientId = :patientId', { patientId });
+    } else {
+      const patientIds =
+        await this.patientAccessService.accessiblePatientIds(userId);
+      builder.andWhere(
+        patientIds.length > 0
+          ? '(diet.patientId IS NULL OR diet.patientId IN (:...patientIds))'
+          : 'diet.patientId IS NULL',
+        patientIds.length > 0 ? { patientIds } : {},
+      );
+    }
+    return builder.getMany();
   }
 
-  async findById(id: number): Promise<Diets> {
+  async findById(
+    id: number,
+    userId: number,
+    permission: PatientPermission = 'reader',
+  ): Promise<Diets> {
     const diet = await this.dietsRepository.findOne({
       where: { id, deletedAt: IsNull() },
       relations: { dietMeals: true },
@@ -42,11 +66,27 @@ export class DietsService {
       throw new NotFoundException('Plan alimenticio no encontrado');
     }
 
+    if (diet.patientId === null) {
+      await this.patientAccessService.requireProfessionalUser(userId);
+    } else {
+      await this.patientAccessService.requirePatientPermission(
+        diet.patientId,
+        userId,
+        permission,
+      );
+    }
+
     return diet;
   }
 
-  async create(dto: CreateDietDto): Promise<Diets> {
+  async create(dto: CreateDietDto, userId: number): Promise<Diets> {
+    await this.patientAccessService.requireProfessionalUser(userId);
     if (dto.patientId != null) {
+      await this.patientAccessService.requirePatientPermission(
+        dto.patientId,
+        userId,
+        'editor',
+      );
       const patient = await this.patientsRepository.findOne({
         where: {
           id: dto.patientId,
@@ -60,7 +100,7 @@ export class DietsService {
     }
 
     if (dto.templateId != null) {
-      await this.findById(dto.templateId);
+      await this.findById(dto.templateId, userId);
     }
 
     const diet = this.dietsRepository.create({
@@ -78,24 +118,41 @@ export class DietsService {
     return this.dietsRepository.save(diet);
   }
 
-  async update(id: number, dto: UpdateDietDto): Promise<Diets> {
-    const current = await this.findById(id);
+  async update(id: number, dto: UpdateDietDto, userId: number): Promise<Diets> {
+    const current = await this.findById(id, userId, 'editor');
 
     if (dto.patientId != null) {
+      if (current.patientId !== null && current.patientId !== dto.patientId) {
+        await this.patientAccessService.requirePatientPermission(
+          current.patientId,
+          userId,
+          'owner',
+        );
+      }
+      await this.patientAccessService.requirePatientPermission(
+        dto.patientId,
+        userId,
+        'editor',
+      );
       const patient = await this.patientsRepository.findOne({
         where: {
           id: dto.patientId,
           deletedAt: IsNull(),
         },
       });
-
       if (!patient) {
         throw new NotFoundException('Paciente no encontrado');
       }
+    } else if (dto.patientId === null && current.patientId !== null) {
+      await this.patientAccessService.requirePatientPermission(
+        current.patientId,
+        userId,
+        'owner',
+      );
     }
 
     if (dto.templateId != null) {
-      await this.validateTemplate(dto.templateId, id);
+      await this.validateTemplate(dto.templateId, id, userId);
     }
 
     Object.assign(current, {
@@ -128,8 +185,9 @@ export class DietsService {
   private async validateTemplate(
     templateId: number,
     dietId: number,
+    userId: number,
   ): Promise<void> {
-    let template = await this.findById(templateId);
+    let template = await this.findById(templateId, userId);
     const visited = new Set<number>();
 
     while (true) {
@@ -145,12 +203,12 @@ export class DietsService {
         return;
       }
 
-      template = await this.findById(template.templateId);
+      template = await this.findById(template.templateId, userId);
     }
   }
 
-  async remove(id: number): Promise<void> {
-    const diet = await this.findById(id);
+  async remove(id: number, userId: number): Promise<void> {
+    const diet = await this.findById(id, userId, 'owner');
 
     await this.dietsRepository.update(diet.id, {
       deletedAt: new Date(),

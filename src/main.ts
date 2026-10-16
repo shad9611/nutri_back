@@ -1,6 +1,7 @@
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory, HttpAdapterHost } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -39,6 +40,23 @@ async function bootstrap() {
   app.useGlobalFilters(new HttpExceptionFilter(httpAdapter));
   app.useGlobalInterceptors(new ResponseTransformInterceptor());
   app.enableShutdownHooks();
+
+  if (configService.get<string>('app.environment') !== 'production') {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Nutri Track API')
+      .setDescription(
+        'API para pacientes, dietas, catálogo nutricional y seguimiento clínico.',
+      )
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+
+    SwaggerModule.setup('docs', app, document, {
+      useGlobalPrefix: true,
+      jsonDocumentUrl: 'docs-json',
+    });
+  }
 
   const port = configService.getOrThrow<number>('app.port');
 

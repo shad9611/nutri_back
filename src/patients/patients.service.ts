@@ -3,21 +3,28 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { IsNull } from 'typeorm';
 import { CreatePatientDto } from './dto/create-patient.dto';
 import { ListPatientsQueryDto } from './dto/list-patients-query.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { Patients } from './patient.entity';
 import { NutritionConfigService } from 'src/clinical/nutrition-config/nutrition-config.service';
 import { TransactionContext } from 'src/database/transaction/transaction-context.service';
+import { PatientAccessService } from './patient-access.service';
 
 @Injectable()
 export class PatientsService {
   constructor(
     private readonly transactionContext: TransactionContext,
     private readonly nutritionConfigService: NutritionConfigService,
+    private readonly patientAccessService: PatientAccessService,
   ) {}
 
-  async create(dto: CreatePatientDto): Promise<Patients> {
+  async create(
+    dto: CreatePatientDto,
+    professionalUserId: number,
+  ): Promise<Patients> {
+    await this.patientAccessService.requireProfessionalUser(professionalUserId);
     const patientsRepository = this.transactionContext.getRepository(Patients);
 
     const email = dto.email.trim().toLowerCase();
@@ -48,17 +55,31 @@ export class PatientsService {
 
     const savedPatient = await patientsRepository.save(patient);
 
+    await this.patientAccessService.createOwnerAccess(
+      savedPatient.id,
+      professionalUserId,
+      this.transactionContext.getManager(),
+    );
     await this.nutritionConfigService.create(savedPatient.id);
 
     return savedPatient;
   }
 
-  async findAll(query: ListPatientsQueryDto) {
+  async findAll(query: ListPatientsQueryDto, professionalUserId: number) {
     const patientsRepository = this.transactionContext.getRepository(Patients);
 
     const { page, limit, search, status } = query;
+    const accessiblePatientIds =
+      await this.patientAccessService.accessiblePatientIds(professionalUserId);
+    if (accessiblePatientIds.length === 0) {
+      return { items: [], total: 0, page, limit };
+    }
     const builder = patientsRepository
       .createQueryBuilder('patient')
+      .where('patient.id IN (:...accessiblePatientIds)', {
+        accessiblePatientIds,
+      })
+      .andWhere('patient.deletedAt IS NULL')
       .orderBy('patient.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit);
@@ -77,16 +98,31 @@ export class PatientsService {
     return { items, total, page, limit };
   }
 
-  async findOne(id: number): Promise<Patients> {
+  async findOne(
+    id: number,
+    professionalUserId: number,
+    permission: 'reader' | 'editor' | 'owner' = 'reader',
+  ): Promise<Patients> {
+    await this.patientAccessService.requirePatientPermission(
+      id,
+      professionalUserId,
+      permission,
+    );
     const patientsRepository = this.transactionContext.getRepository(Patients);
-    const patient = await patientsRepository.findOneBy({ id });
+    const patient = await patientsRepository.findOne({
+      where: { id, deletedAt: IsNull() },
+    });
     if (!patient) throw new NotFoundException('Paciente no encontrado');
     return patient;
   }
 
-  async update(id: number, dto: UpdatePatientDto): Promise<Patients> {
+  async update(
+    id: number,
+    dto: UpdatePatientDto,
+    professionalUserId: number,
+  ): Promise<Patients> {
     const patientsRepository = this.transactionContext.getRepository(Patients);
-    const patient = await this.findOne(id);
+    const patient = await this.findOne(id, professionalUserId, 'editor');
 
     if (dto.email) {
       const email = dto.email.trim().toLowerCase();
@@ -147,9 +183,9 @@ export class PatientsService {
     return patientsRepository.save(patient);
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, professionalUserId: number): Promise<void> {
     const patientsRepository = this.transactionContext.getRepository(Patients);
-    await this.findOne(id);
+    await this.findOne(id, professionalUserId, 'owner');
     await patientsRepository.softDelete(id);
   }
 }

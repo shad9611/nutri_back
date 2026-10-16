@@ -1,12 +1,11 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 import { Patients } from '../../patients/patient.entity';
 import { ProgressRecords } from '../entities/progress-record.entity';
 import { CreateProgressRecordDto } from '../dto/create-progress-record.dto';
 import { UpdateProgressRecordDto } from '../dto/update-progress-record.dto';
+import { PatientAccessService } from '../../patients/patient-access.service';
 
 @Injectable()
 export class ProgressRecordService {
@@ -15,13 +14,30 @@ export class ProgressRecordService {
     private readonly progressRecordRepository: Repository<ProgressRecords>,
     @InjectRepository(Patients)
     private readonly patientsRepository: Repository<Patients>,
+    private readonly patientAccessService: PatientAccessService,
   ) {}
 
-  async findAll(patientId?: number): Promise<ProgressRecords[]> {
+  async findAll(
+    patientId: number | undefined,
+    userId: number,
+  ): Promise<ProgressRecords[]> {
+    const accessiblePatientIds =
+      patientId === undefined
+        ? await this.patientAccessService.accessiblePatientIds(userId)
+        : [patientId];
+    if (patientId !== undefined) {
+      await this.patientAccessService.requirePatientPermission(
+        patientId,
+        userId,
+        'reader',
+      );
+    }
+    if (accessiblePatientIds.length === 0) return [];
+
     return this.progressRecordRepository.find({
       where: {
         deletedAt: IsNull(),
-        ...(patientId !== undefined ? { patientId } : {}),
+        patientId: In(accessiblePatientIds),
       },
       order: {
         recordDate: 'DESC',
@@ -30,7 +46,11 @@ export class ProgressRecordService {
     });
   }
 
-  async findOne(id: number): Promise<ProgressRecords> {
+  async findOne(
+    id: number,
+    userId: number,
+    permission: 'reader' | 'editor' | 'owner' = 'reader',
+  ): Promise<ProgressRecords> {
     const record = await this.progressRecordRepository.findOne({
       where: {
         id,
@@ -44,10 +64,23 @@ export class ProgressRecordService {
       );
     }
 
+    await this.patientAccessService.requirePatientPermission(
+      record.patientId,
+      userId,
+      permission,
+    );
     return record;
   }
 
-  async create(dto: CreateProgressRecordDto): Promise<ProgressRecords> {
+  async create(
+    dto: CreateProgressRecordDto,
+    userId: number,
+  ): Promise<ProgressRecords> {
+    await this.patientAccessService.requirePatientPermission(
+      dto.patientId,
+      userId,
+      'editor',
+    );
     await this.assertPatientExists(dto.patientId);
 
     const record = this.progressRecordRepository.create({
@@ -66,17 +99,27 @@ export class ProgressRecordService {
   async update(
     id: number,
     dto: UpdateProgressRecordDto,
+    userId: number,
   ): Promise<ProgressRecords> {
-    const record = await this.findOne(id);
+    const record = await this.findOne(id, userId, 'editor');
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
     if (dto.patientId !== undefined) {
+      if (dto.patientId !== record.patientId) {
+        await this.patientAccessService.requirePatientPermission(
+          record.patientId,
+          userId,
+          'owner',
+        );
+      }
+      await this.patientAccessService.requirePatientPermission(
+        dto.patientId,
+        userId,
+        'editor',
+      );
       await this.assertPatientExists(dto.patientId);
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
       record.patientId = dto.patientId;
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
     if (dto.recordDate !== undefined) {
       record.recordDate = new Date(dto.recordDate);
     }
@@ -105,8 +148,8 @@ export class ProgressRecordService {
     }
   }
 
-  async remove(id: number): Promise<void> {
-    const record = await this.findOne(id);
+  async remove(id: number, userId: number): Promise<void> {
+    const record = await this.findOne(id, userId, 'editor');
 
     await this.progressRecordRepository.update(record.id, {
       deletedAt: new Date(),

@@ -16,9 +16,7 @@ export class TransactionInterceptor implements NestInterceptor {
   ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const currentManager = this.transactionContext.getManager();
-
-    if (currentManager) {
+    if (this.transactionContext.hasTransaction()) {
       return next.handle();
     }
 

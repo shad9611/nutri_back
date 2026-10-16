@@ -15,6 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { Request } from 'express';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { UsersService } from './users.service';
 import { User } from './user.entity';
@@ -31,6 +32,7 @@ type AuthenticatedRequest = Request & {
 };
 
 @Controller('users')
+@ApiTags('Users')
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
@@ -61,6 +63,7 @@ export class UsersController {
 
   @Post('me/avatar')
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @UseInterceptors(
     FileInterceptor('avatar', { limits: { fileSize: 5 * 1024 * 1024 } }),
   )
@@ -75,6 +78,7 @@ export class UsersController {
 
   @Patch('me/password')
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   async updatePassword(
     @Req() req: AuthenticatedRequest,
@@ -91,6 +95,7 @@ export class UsersController {
 
   @Delete('me')
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
   @HttpCode(HttpStatus.OK)
   async deleteAccount(
     @Req() req: AuthenticatedRequest,

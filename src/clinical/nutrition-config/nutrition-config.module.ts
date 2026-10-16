@@ -5,9 +5,13 @@ import { Patients } from '../../patients/patient.entity';
 import { PatientNutritionConfig } from '../entities/patient-nutrition-config.entity';
 import { NutritionConfigController } from './nutrition-config.controller';
 import { NutritionConfigService } from './nutrition-config.service';
+import { PatientsModule } from '../../patients/patients.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([PatientNutritionConfig, Patients])],
+  imports: [
+    TypeOrmModule.forFeature([PatientNutritionConfig, Patients]),
+    PatientsModule,
+  ],
   controllers: [NutritionConfigController],
   providers: [NutritionConfigService],
   exports: [NutritionConfigService],

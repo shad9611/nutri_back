@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from '../auth/auth.module';
+import { PatientsModule } from '../patients/patients.module';
 
 import { Diets } from './entities/diet.entity';
 import { DietMeals } from './entities/diet-meal.entity';
@@ -22,9 +24,42 @@ import { MealHistoryChangesController } from './controllers/meal-history-changes
 import { ProgressRecordController } from './controllers/progress-record.controller';
 import { ProgressRecordService } from './services/progress-record.service';
 import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
+import {
+  ExchangeSystems,
+  FoodExchangeItems,
+  FoodExchanges,
+  FoodGroupAssignments,
+  FoodGroups,
+  FoodNutrientValues,
+  FoodPortions,
+  FoodVariants,
+  Foods,
+  NutritionSources,
+  Nutrients,
+} from './entities/nutrition-catalog.entity';
+import {
+  DietItemNutrientSnapshots,
+  DietMealItems,
+  DietNutritionTargets,
+} from './entities/diet-planning.entity';
+import {
+  DietMealItemsController,
+  DietPlanningController,
+} from './controllers/diet-planning.controller';
+import {
+  ExchangeSystemsController,
+  FoodExchangesController,
+  FoodGroupsController,
+  FoodsController,
+} from './controllers/nutrition-catalog.controller';
+import { DietNutritionCalculatorService } from './services/diet-nutrition-calculator.service';
+import { DietPlanningService } from './services/diet-planning.service';
+import { NutritionCatalogService } from './services/nutrition-catalog.service';
 
 @Module({
   imports: [
+    AuthModule,
+    PatientsModule,
     TypeOrmModule.forFeature([
       Diets,
       DietMeals,
@@ -32,6 +67,20 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
       MealHistoryChanges,
       ProgressRecords,
       Patients,
+      NutritionSources,
+      FoodGroups,
+      Foods,
+      FoodVariants,
+      FoodGroupAssignments,
+      Nutrients,
+      FoodNutrientValues,
+      FoodPortions,
+      ExchangeSystems,
+      FoodExchanges,
+      FoodExchangeItems,
+      DietMealItems,
+      DietNutritionTargets,
+      DietItemNutrientSnapshots,
     ]),
   ],
   controllers: [
@@ -41,6 +90,12 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
     MealHistoryChangesController,
     ClinicalController,
     ProgressRecordController,
+    FoodGroupsController,
+    FoodsController,
+    ExchangeSystemsController,
+    FoodExchangesController,
+    DietPlanningController,
+    DietMealItemsController,
   ],
   providers: [
     DietsService,
@@ -50,6 +105,9 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
     ClinicalService,
     ProgressRecordService,
     HtmlToPdfService,
+    NutritionCatalogService,
+    DietNutritionCalculatorService,
+    DietPlanningService,
   ],
   exports: [
     DietsService,

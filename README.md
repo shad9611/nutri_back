@@ -96,6 +96,7 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+
 # nutri_back
 
 ## Perfil, contraseña y almacenamiento de imágenes
@@ -127,3 +128,65 @@ El endpoint de avatar y `GET /api/v1/users/:id` devuelven `avatarUrl`, una URL
 firmada de corta duración. Aplica las migraciones de la base de datos antes de
 usar los endpoints; en particular, la migración `AddAvatarKeyToUsers` añade la
 columna que relaciona al usuario con el objeto de SeaweedFS.
+
+## Planeación nutricional de dietas
+
+La migración `CreateDietNutritionFlow` agrega el catálogo normalizado de
+alimentos, variantes, nutrientes, fuentes, porciones y equivalentes, además de
+las líneas de alimentos de las comidas, objetivos nutricionales y snapshots de
+nutrientes. Reutiliza `diets`, `diet_meals` y `patient_nutrition_config`; los
+productos y valores de SMAE no se precargan. Antes de habilitar equivalentes,
+importa una edición identificada y verificada de la fuente correspondiente.
+
+Endpoints nuevos (respuestas bajo la envoltura habitual `{ success, data }`):
+
+- `GET /api/v1/food-groups`
+- `GET /api/v1/foods?search=&groupId=`
+- `GET /api/v1/foods/:id/variants`
+- `GET /api/v1/foods/:id/nutrients`
+- `GET /api/v1/foods/:id/portions`
+- `GET /api/v1/exchange-systems` y `GET /api/v1/exchange-systems/:id/exchanges`
+- `GET /api/v1/food-exchanges/:id/items`
+- `POST /api/v1/diets/:dietId/meals/:mealId/items`
+- `PATCH|DELETE /api/v1/diet-meal-items/:id`
+- `GET /api/v1/diets/:dietId/nutrition-summary`
+- `PUT /api/v1/diets/:dietId/nutrition-targets`
+- `GET|POST /api/v1/patients/:patientId/access`
+- `DELETE /api/v1/patients/:patientId/access/:professionalUserId`
+- `PUT /api/v1/patients/:patientId/access/owner`
+
+Una línea se registra en gramos, con una porción registrada o con un elemento
+de una edición de equivalentes publicada. Si la variante tiene composición de
+varias fuentes, la solicitud debe indicar `nutritionSourceId`; no se mezclan
+fuentes. Los aportes se guardan como snapshots transaccionales para conservar
+el historial aunque cambie el catálogo. El resumen presenta los aportes
+disponibles y los objetivos guardados, pero no asigna tolerancias clínicas ni
+calcula porcentajes energéticos: ambas políticas requieren definición del
+producto/profesionales. La edición de líneas solo está permitida mientras la
+dieta está activa.
+
+Aplica la migración con `npm run migration:run` después de respaldar/revisar la
+base objetivo. Los endpoints de catálogo son de consulta; el catálogo debe
+cargarse mediante un proceso de importación controlado con procedencia
+verificada.
+
+Las rutas de pacientes, planeación, configuración nutricional, historial y
+progreso requieren JWT y validan el vínculo del usuario con el paciente. Quien
+crea un paciente queda como propietario; propietario/editor pueden modificar y
+lector solo consultar. Solo el propietario comparte o revoca accesos. Para
+transferir la propiedad, usa `PUT /api/v1/patients/:patientId/access/owner`;
+el propietario anterior queda como editor.
+
+La migración de permisos no asigna propietarios a pacientes existentes.
+Importa previamente un mapeo explícito `patientId → professionalUserId` con
+exactamente un propietario por paciente. Los registros no mapeados quedan
+inaccesibles mediante las rutas protegidas; no se concede acceso masivo por
+defecto.
+
+## Swagger UI
+
+En entornos distintos de producción, Swagger UI está disponible en
+`/api/docs` y el documento OpenAPI en `/api/docs-json`. Inicia sesión con
+`POST /api/v1/auth/login`, copia el JWT y selecciónalo en **Authorize** para
+probar las rutas protegidas. El esquema Swagger genera sus campos a partir de
+los DTOs y sus validaciones.

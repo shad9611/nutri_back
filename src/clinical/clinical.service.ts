@@ -1,10 +1,11 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/restrict-template-expressions, @typescript-eslint/no-base-to-string */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { readFile } from 'fs/promises';
 import { join } from 'path';
 import * as Handlebars from 'handlebars';
 import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
+import { PatientAccessService } from '../patients/patient-access.service';
 
 const tables = new Set([
   'diets',
@@ -18,6 +19,7 @@ export class ClinicalService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly htmlToPdfService: HtmlToPdfService,
+    private readonly patientAccessService: PatientAccessService,
   ) {}
 
   async list(table: string, patientId?: number) {
@@ -120,7 +122,12 @@ export class ClinicalService {
 
   // }
 
-  async progressPdf(patientId: number): Promise<Buffer> {
+  async progressPdf(patientId: number, userId: number): Promise<Buffer> {
+    await this.patientAccessService.requirePatientPermission(
+      patientId,
+      userId,
+      'reader',
+    );
     const [patient] = await this.dataSource.query(
       ` SELECT name, email, age, weight, height, gender FROM patients WHERE id = ? AND deleted_at IS NULL `,
       [patientId],

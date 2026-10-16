@@ -13,6 +13,7 @@ import { Repository } from 'typeorm';
 import { User } from './user.entity';
 import { ProfessionalLicenseStatus, UserRole } from './user.enums';
 import { StorageService } from 'src/storage/storage.service';
+import { PatientProfessionalAccess } from '../patients/patient-professional-access.entity';
 
 interface CreateUserData {
   name: string;
@@ -28,6 +29,8 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly usersRepository: Repository<User>,
+    @InjectRepository(PatientProfessionalAccess)
+    private readonly patientAccessRepository: Repository<PatientProfessionalAccess>,
     private readonly storageService: StorageService,
   ) {}
 
@@ -110,6 +113,7 @@ export class UsersService {
 
   async deactivate(id: number): Promise<void> {
     const user = await this.findById(id);
+    await this.assertNotPatientOwner(id);
 
     user.status = false;
 
@@ -123,11 +127,24 @@ export class UsersService {
       throw new UnauthorizedException('La contraseña actual es incorrecta');
     }
 
+    await this.assertNotPatientOwner(id);
+
     if (user.avatarKey) {
       await this.storageService.delete(user.avatarKey);
     }
 
     await this.usersRepository.softRemove(user);
+  }
+
+  private async assertNotPatientOwner(userId: number): Promise<void> {
+    const ownsPatients = await this.patientAccessRepository.exist({
+      where: { professionalUserId: userId, permission: 'owner' },
+    });
+    if (ownsPatients) {
+      throw new ConflictException(
+        'Transfiere la propiedad de tus pacientes antes de desactivar o eliminar la cuenta.',
+      );
+    }
   }
 
   async updateAvatar(userId: number, file: Express.Multer.File): Promise<User> {
