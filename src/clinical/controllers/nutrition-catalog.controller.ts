@@ -24,6 +24,11 @@ export class FoodsController {
     return this.catalogService.listFoods(query);
   }
 
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.catalogService.findFoodDetails(id);
+  }
+
   @Get(':id/variants')
   listVariants(@Param('id', ParseIntPipe) id: number) {
     return this.catalogService.listVariants(id);

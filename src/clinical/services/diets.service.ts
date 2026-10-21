@@ -112,7 +112,7 @@ export class DietsService {
       calories: dto.calories,
       objective: dto.objective ?? null,
       notes: dto.notes ?? null,
-      status: dto.status ?? 'active',
+      status: 'draft',
     });
 
     return this.dietsRepository.save(diet);
@@ -153,6 +153,16 @@ export class DietsService {
 
     if (dto.templateId != null) {
       await this.validateTemplate(dto.templateId, id, userId);
+    }
+    if (current.status === 'draft' && dto.status === 'active') {
+      throw new BadRequestException(
+        'Usa la operación de guardar plan para validar y activar el borrador.',
+      );
+    }
+    if (current.status === 'draft' && dto.status === 'completed') {
+      throw new BadRequestException(
+        'No se puede completar una dieta que sigue en borrador.',
+      );
     }
 
     Object.assign(current, {

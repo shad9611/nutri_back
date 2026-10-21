@@ -44,7 +44,9 @@ export class NutritionCatalogService {
     });
   }
 
-  async listFoods(query: NutritionCatalogQueryDto): Promise<Foods[]> {
+  async listFoods(
+    query: NutritionCatalogQueryDto,
+  ): Promise<{ items: Foods[]; total: number; page: number; limit: number }> {
     const builder = this.foods
       .createQueryBuilder('food')
       .where('food.isActive = :active', { active: true });
@@ -67,7 +69,54 @@ export class NutritionCatalogService {
         });
     }
 
-    return builder.distinct(true).orderBy('food.name', 'ASC').getMany();
+    const [items, total] = await builder
+      .distinct(true)
+      .orderBy('food.name', 'ASC')
+      .skip((query.page - 1) * query.limit)
+      .take(query.limit)
+      .getManyAndCount();
+    return { items, total, page: query.page, limit: query.limit };
+  }
+
+  async findFoodDetails(id: number): Promise<Record<string, unknown>> {
+    const food = await this.findActiveFood(id);
+    const groups = await this.groupAssignments.query<
+      {
+        id: number;
+        code: string;
+        name: string;
+        assignmentType: string;
+        sourceId: number | null;
+      }[]
+    >(
+      `SELECT groups.id, groups.code, groups.name,
+        assignment.assignment_type AS assignmentType,
+        assignment.source_id AS sourceId
+      FROM food_group_assignments assignment
+      INNER JOIN food_groups groups ON groups.id = assignment.food_group_id
+      WHERE assignment.food_id = ? AND groups.is_active = 1
+      ORDER BY groups.sort_order ASC, groups.id ASC`,
+      [id],
+    );
+    const variants = await this.listVariants(id);
+    const [nutrients, portions] = await Promise.all([
+      this.listNutrients(id),
+      this.listPortions(id),
+    ]);
+
+    return {
+      ...food,
+      groups,
+      variants: variants.map((variant) => ({
+        ...variant,
+        nutrients: nutrients.filter(
+          (nutrient) => nutrient.foodVariantId === variant.id,
+        ),
+        portions: portions.filter(
+          (portion) => portion.foodVariantId === variant.id,
+        ),
+      })),
+    };
   }
 
   async listVariants(foodId: number): Promise<FoodVariants[]> {

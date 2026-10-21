@@ -19,6 +19,7 @@ import {
   UpdateDietMealItemDto,
   UpsertDietNutritionTargetDto,
 } from '../dto/plan-diet-meal-item.dto';
+import { ReplaceDietMealsDto } from '../dto/replace-diet-meals.dto';
 import { DietPlanningService } from '../services/diet-planning.service';
 
 @Controller({ path: 'diets', version: '1' })
@@ -27,6 +28,40 @@ import { DietPlanningService } from '../services/diet-planning.service';
 @ApiBearerAuth()
 export class DietPlanningController {
   constructor(private readonly planningService: DietPlanningService) {}
+
+  @Get(':dietId/editor')
+  editorData(
+    @Param('dietId', ParseIntPipe) dietId: number,
+    @Req() request: Request & { user: { id: number } },
+  ) {
+    return this.planningService.getEditorData(dietId, request.user.id);
+  }
+
+  @Put(':dietId/meals')
+  replaceMeals(
+    @Param('dietId', ParseIntPipe) dietId: number,
+    @Req() request: Request & { user: { id: number } },
+    @Body() dto: ReplaceDietMealsDto,
+  ) {
+    return this.planningService.replaceMeals(dietId, request.user.id, dto);
+  }
+
+  @Post(':dietId/nutrition-preview')
+  previewMeals(
+    @Param('dietId', ParseIntPipe) dietId: number,
+    @Req() request: Request & { user: { id: number } },
+    @Body() dto: ReplaceDietMealsDto,
+  ) {
+    return this.planningService.previewMeals(dietId, request.user.id, dto);
+  }
+
+  @Post(':dietId/publish')
+  publish(
+    @Param('dietId', ParseIntPipe) dietId: number,
+    @Req() request: Request & { user: { id: number } },
+  ) {
+    return this.planningService.publish(dietId, request.user.id);
+  }
 
   @Post(':dietId/meals/:mealId/items')
   addItem(

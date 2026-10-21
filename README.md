@@ -141,7 +141,8 @@ importa una edición identificada y verificada de la fuente correspondiente.
 Endpoints nuevos (respuestas bajo la envoltura habitual `{ success, data }`):
 
 - `GET /api/v1/food-groups`
-- `GET /api/v1/foods?search=&groupId=`
+- `GET /api/v1/foods?search=&groupId=&page=1&limit=20`
+- `GET /api/v1/foods/:id` (detalle, grupos, variantes, nutrientes y porciones)
 - `GET /api/v1/foods/:id/variants`
 - `GET /api/v1/foods/:id/nutrients`
 - `GET /api/v1/foods/:id/portions`
@@ -149,6 +150,10 @@ Endpoints nuevos (respuestas bajo la envoltura habitual `{ success, data }`):
 - `GET /api/v1/food-exchanges/:id/items`
 - `POST /api/v1/diets/:dietId/meals/:mealId/items`
 - `PATCH|DELETE /api/v1/diet-meal-items/:id`
+- `GET /api/v1/diets/:dietId/editor`
+- `PUT /api/v1/diets/:dietId/meals`
+- `POST /api/v1/diets/:dietId/nutrition-preview`
+- `POST /api/v1/diets/:dietId/publish`
 - `GET /api/v1/diets/:dietId/nutrition-summary`
 - `PUT /api/v1/diets/:dietId/nutrition-targets`
 - `GET|POST /api/v1/patients/:patientId/access`
@@ -159,16 +164,92 @@ Una línea se registra en gramos, con una porción registrada o con un elemento
 de una edición de equivalentes publicada. Si la variante tiene composición de
 varias fuentes, la solicitud debe indicar `nutritionSourceId`; no se mezclan
 fuentes. Los aportes se guardan como snapshots transaccionales para conservar
-el historial aunque cambie el catálogo. El resumen presenta los aportes
-disponibles y los objetivos guardados, pero no asigna tolerancias clínicas ni
-calcula porcentajes energéticos: ambas políticas requieren definición del
-producto/profesionales. La edición de líneas solo está permitida mientras la
-dieta está activa.
+el historial aunque cambie el catálogo. Las asignaciones de grupo son
+múltiples por alimento; cada equivalente conserva el sistema y la edición,
+grupo y alimento. El frontend no debe codificar conversiones en gramos.
 
-Aplica la migración con `npm run migration:run` después de respaldar/revisar la
-base objetivo. Los endpoints de catálogo son de consulta; el catálogo debe
-cargarse mediante un proceso de importación controlado con procedencia
-verificada.
+### Flujo del modal de dieta
+
+1. `POST /api/v1/diets` crea un borrador. El cuerpo conserva los campos
+   existentes (`patientId`, `name`, `startDate`, `calories`, y opcionalmente
+   `endDate`, `templateId`, `objective`, `notes`). La dieta se crea con
+   `status: "draft"`; cancelar no llama al backend ni elimina borradores.
+2. `GET /api/v1/diets/:dietId/editor` obtiene la dieta, comidas, productos
+   enriquecidos y resumen calculado para cargar el modal.
+3. Al editar el estado local, el frontend puede llamar con debounce a
+   `POST /api/v1/diets/:dietId/nutrition-preview`. Esta ruta recibe el mismo
+   arreglo de comidas que el guardado, valida y calcula contra el catálogo y
+   no persiste cambios.
+4. `PUT /api/v1/diets/:dietId/meals` reemplaza atómicamente el conjunto
+   completo de comidas y sus líneas. Enviar `id` conserva una comida existente;
+   omitir una comida existente la elimina. Se permiten hasta seis comidas y
+   una comida puede tener `items: []` mientras siga como borrador.
+5. “Guardar plan” llama a `POST /api/v1/diets/:dietId/publish`. Requiere
+   paciente, objetivo energético mayor a cero y entre una y seis comidas con
+   al menos un alimento cada una. Si es válido, cambia `draft` a `active`.
+   Las advertencias nutricionales no bloquean la operación.
+
+Ejemplo de cuerpo para guardar comidas o solicitar preview:
+
+```json
+{
+  "meals": [
+    {
+      "id": 12,
+      "name": "Desayuno",
+      "mealTime": "08:00",
+      "displayOrder": 0,
+      "notes": null,
+      "items": [
+        {
+          "foodVariantId": 25,
+          "quantity": 2,
+          "unit": "portion",
+          "foodPortionId": 41,
+          "sortOrder": 0
+        },
+        {
+          "foodVariantId": 38,
+          "quantity": 40,
+          "unit": "g",
+          "sortOrder": 1
+        }
+      ]
+    }
+  ]
+}
+```
+
+Cada línea requiere `foodVariantId`, `quantity` y `unit` (`g`, `portion` o
+`exchange`). En `portion` se indica `foodPortionId`; en `exchange`,
+`exchangeItemId`. `nutritionSourceId` es obligatorio si la variante tiene
+múltiples fuentes nutricionales. El cliente nunca envía nutrientes calculados.
+La respuesta de editor y preview incluye por línea `foodId`, `foodName`,
+`foodVariantName`, `foodGroups[]`, `equivalents[]` y `nutrients[]`; los grupos
+pueden ser múltiples y los nutrientes vienen del catálogo/snapshot.
+
+El resumen compara el objetivo energético guardado (o `diets.calories`) con
+los valores agregados desde los snapshots. El progreso de macros contiene
+`target`, `actual`, `remaining`, `percentage`/`progressPercentage`, `unit`,
+`energyKcal` y `energyPercentage`. El porcentaje de cumplimiento es
+`actualGrams / targetGrams * 100`; el porcentaje energético usa factores de
+Atwater (proteína 4, carbohidratos 4 y grasa 9 kcal/g) dividido entre las kcal
+objetivo. No se limita a 100. El progreso de agua requiere unidad `ml` y peso
+del paciente; la meta de fibra usa la configuración nutricional existente y
+las kcal objetivo. Azúcares no tiene meta configurada, por lo que su objetivo,
+restante y porcentaje son `null`.
+
+Para que el panel identifique valores, importa códigos normalizados de
+nutrientes: energía `energy_kcal` (kcal), proteína `protein_g` (g),
+carbohidratos `carbohydrate_g` (g), grasa `fat_g` (g), agua `water_ml` (ml),
+fibra `fiber_g` (g) y azúcares `sugars_g` (g). Si código/unidad no coincide,
+el progreso de ese nutriente queda `null` y no se inventa una conversión.
+
+La migración `AddDraftDietStatus` agrega `draft`, conserva `active` y
+`completed`, y cambia el default de nuevas dietas a `draft`. Aplica las
+migraciones con `npm run migration:run` en cada entorno antes de desplegar.
+Las dietas completadas y sus comidas son de solo lectura; borradores y dietas
+activas se pueden editar.
 
 Las rutas de pacientes, planeación, configuración nutricional, historial y
 progreso requieren JWT y validan el vínculo del usuario con el paciente. Quien

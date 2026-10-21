@@ -1,7 +1,6 @@
 import { Type } from 'class-transformer';
 import {
   IsDateString,
-  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -46,8 +45,4 @@ export class CreateDietDto {
   @IsOptional()
   @IsString()
   notes?: string | null;
-
-  @IsOptional()
-  @IsIn(['active', 'completed'])
-  status?: 'active' | 'completed';
 }
