@@ -1,5 +1,16 @@
 import 'reflect-metadata';
+import { config as loadEnvironment } from 'dotenv';
 import { DataSource } from 'typeorm';
+
+const environment = process.env.NODE_ENV ?? 'development';
+loadEnvironment({
+  path: [
+    `.env.${environment}.local`,
+    '.env.local',
+    `.env.${environment}`,
+    '.env',
+  ],
+});
 
 export default new DataSource({
   type: 'mysql',

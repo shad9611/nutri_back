@@ -50,6 +50,9 @@ import {
   ExchangeSystemsController,
   FoodExchangesController,
   FoodGroupsController,
+  FoodVariantsController,
+  NutrientsController,
+  NutritionSourcesController,
   FoodsController,
 } from './controllers/nutrition-catalog.controller';
 import { DietNutritionCalculatorService } from './services/diet-nutrition-calculator.service';
@@ -92,6 +95,9 @@ import { NutritionCatalogService } from './services/nutrition-catalog.service';
     ProgressRecordController,
     FoodGroupsController,
     FoodsController,
+    FoodVariantsController,
+    NutritionSourcesController,
+    NutrientsController,
     ExchangeSystemsController,
     FoodExchangesController,
     DietPlanningController,

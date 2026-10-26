@@ -265,6 +265,9 @@ export class FoodPortions {
 
   @Column({ name: 'is_default', type: 'boolean', default: false })
   isDefault!: boolean;
+
+  @Column({ name: 'is_active', type: 'boolean', default: true })
+  isActive!: boolean;
 }
 
 @Entity('exchange_systems')

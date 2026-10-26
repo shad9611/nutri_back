@@ -135,17 +135,44 @@ La migración `CreateDietNutritionFlow` agrega el catálogo normalizado de
 alimentos, variantes, nutrientes, fuentes, porciones y equivalentes, además de
 las líneas de alimentos de las comidas, objetivos nutricionales y snapshots de
 nutrientes. Reutiliza `diets`, `diet_meals` y `patient_nutrition_config`; los
-productos y valores de SMAE no se precargan. Antes de habilitar equivalentes,
-importa una edición identificada y verificada de la fuente correspondiente.
+productos y valores oficiales de SMAE no se precargan. Para cargar datos
+marcados como sintéticos y solo para desarrollo/demo, configura `MYSQL_HOST`,
+`MYSQL_USER` y `MYSQL_DATABASE` (además de `MYSQL_PASSWORD` si la base de datos
+lo requiere) en el entorno o en uno de los archivos `.env*` de `api/`. Luego,
+aplica primero las migraciones y ejecuta `pnpm seed:catalog` desde `api/`. El
+DataSource carga los archivos `.env*` con el mismo orden de prioridad que la
+aplicación. La migración
+`AddFoodPortionSoftDelete1791437447012` permite retirar porciones sin romper
+planes guardados.
+Antes de habilitar equivalentes, importa una edición identificada y verificada
+de la fuente correspondiente.
+La búsqueda filtra por nombre, código o descripción y admite `groupId`. Las
+operaciones de escritura requieren un profesional autenticado; `DELETE`
+desactiva el registro para conservar las referencias históricas. Crear un
+alimento también crea su variante base y asignaciones manuales de grupo, pero
+su composición nutricional debe configurarse antes de poder calcularlo en una
+dieta. Los nutrientes se capturan como cantidad por base de peso; la pantalla
+del catálogo los registra por 100 g y muestra fibra/azúcares como porcentaje
+equivalente en peso, no como una medida separada.
 
 Endpoints nuevos (respuestas bajo la envoltura habitual `{ success, data }`):
 
 - `GET /api/v1/food-groups`
+- `GET /api/v1/food-groups/:id`
+- `POST /api/v1/food-groups`
+- `PATCH|DELETE /api/v1/food-groups/:id`
 - `GET /api/v1/foods?search=&groupId=&page=1&limit=20`
 - `GET /api/v1/foods/:id` (detalle, grupos, variantes, nutrientes y porciones)
+- `POST /api/v1/foods` (crea alimento y variante base)
+- `PATCH|DELETE /api/v1/foods/:id`
 - `GET /api/v1/foods/:id/variants`
+- `POST /api/v1/foods/:id/variants`
+- `PATCH|DELETE /api/v1/food-variants/:id`
 - `GET /api/v1/foods/:id/nutrients`
 - `GET /api/v1/foods/:id/portions`
+- `GET /api/v1/nutrients` y `GET /api/v1/nutrition-sources`
+- `PUT /api/v1/food-variants/:id/nutrients`
+- `PUT /api/v1/food-variants/:id/portions`
 - `GET /api/v1/exchange-systems` y `GET /api/v1/exchange-systems/:id/exchanges`
 - `GET /api/v1/food-exchanges/:id/items`
 - `POST /api/v1/diets/:dietId/meals/:mealId/items`
@@ -159,6 +186,10 @@ Endpoints nuevos (respuestas bajo la envoltura habitual `{ success, data }`):
 - `GET|POST /api/v1/patients/:patientId/access`
 - `DELETE /api/v1/patients/:patientId/access/:professionalUserId`
 - `PUT /api/v1/patients/:patientId/access/owner`
+
+Las operaciones de escritura del catálogo requieren autenticación y un
+profesional activo. La semilla usa valores sintéticos con una fuente que indica
+explícitamente que no son datos oficiales del SMAE ni para uso clínico.
 
 Una línea se registra en gramos, con una porción registrada o con un elemento
 de una edición de equivalentes publicada. Si la variante tiene composición de
@@ -184,7 +215,8 @@ grupo y alimento. El frontend no debe codificar conversiones en gramos.
    completo de comidas y sus líneas. Enviar `id` conserva una comida existente;
    omitir una comida existente la elimina. Se permiten hasta seis comidas y
    una comida puede tener `items: []` mientras siga como borrador.
-5. “Guardar plan” llama a `POST /api/v1/diets/:dietId/publish`. Requiere
+5. El modal guarda los cambios como borrador. La publicación llama por separado
+   a `POST /api/v1/diets/:dietId/publish` y requiere
    paciente, objetivo energético mayor a cero y entre una y seis comidas con
    al menos un alimento cada una. Si es válido, cambia `draft` a `active`.
    Las advertencias nutricionales no bloquean la operación.

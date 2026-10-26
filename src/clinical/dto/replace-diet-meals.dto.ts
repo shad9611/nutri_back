@@ -37,6 +37,11 @@ export class DietMealEditorDto {
   @IsString()
   notes?: string | null;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(10000)
+  legacyFoods?: string;
+
   @IsArray()
   @ArrayMaxSize(100)
   @ValidateNested({ each: true })

@@ -20,7 +20,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "migration:generate": "typeorm-ts-node-commonjs migration:generate -d src/database/data-source.ts",
     "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
-    "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/database/data-source.ts"
+    "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/database/data-source.ts",
+    "seed:catalog": "ts-node -r tsconfig-paths/register src/database/seeds/seed-nutrition-catalog.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1147.0",
@@ -38,6 +39,7 @@
     "argon2": "^0.45.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "dotenv": "^16.6.1",
     "handlebars": "^4.7.9",
     "helmet": "^8.3.0",
     "ioredis": "^5.11.1",

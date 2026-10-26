@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -197,13 +196,15 @@ export class DietPlanningService {
           name: input.name.trim(),
           mealTime: input.mealTime,
           displayOrder: input.displayOrder ?? index,
-          foods: JSON.stringify(
-            input.items.map((item) => ({
-              foodVariantId: item.foodVariantId,
-              quantity: item.quantity,
-              unit: item.unit,
-            })),
-          ),
+          foods:
+            input.legacyFoods ??
+            JSON.stringify(
+              input.items.map((item) => ({
+                foodVariantId: item.foodVariantId,
+                quantity: item.quantity,
+                unit: item.unit,
+              })),
+            ),
           calories: 0,
           notes: input.notes ?? null,
         });
@@ -212,6 +213,7 @@ export class DietPlanningService {
           .getRepository(DietMealItems)
           .delete({ dietMealId: savedMeal.id });
         let mealEnergy = 0;
+        const foodDescriptions: string[] = [];
         for (const item of input.items) {
           const savedItem = await this.saveItem(manager, savedMeal.id, item);
           const itemNutrients = savedItem.nutrients as Record<
@@ -219,8 +221,20 @@ export class DietPlanningService {
             unknown
           >[];
           mealEnergy += this.findCanonicalNutrients(itemNutrients).energy ?? 0;
+          if (
+            typeof savedItem.foodName === 'string' &&
+            typeof savedItem.quantity === 'string' &&
+            typeof savedItem.unit === 'string'
+          ) {
+            foodDescriptions.push(
+              `${savedItem.foodName} · ${savedItem.quantity} ${savedItem.unit}`,
+            );
+          }
         }
         savedMeal.calories = Math.round(mealEnergy);
+        if (input.legacyFoods === undefined) {
+          savedMeal.foods = foodDescriptions.join('\n');
+        }
         await repository.save(savedMeal);
       }
     });
@@ -790,13 +804,13 @@ export class DietPlanningService {
         sourceId: number | null;
       }[]
     >(
-      `SELECT groups.id, groups.code, groups.name,
+      `SELECT food_group.id, food_group.code, food_group.name,
           assignment.assignment_type AS assignmentType,
           assignment.source_id AS sourceId
         FROM food_group_assignments assignment
-        INNER JOIN food_groups groups ON groups.id = assignment.food_group_id
-        WHERE assignment.food_id = ? AND groups.is_active = 1
-        ORDER BY groups.sort_order ASC, groups.id ASC`,
+        INNER JOIN food_groups food_group ON food_group.id = assignment.food_group_id
+        WHERE assignment.food_id = ? AND food_group.is_active = 1
+        ORDER BY food_group.sort_order ASC, food_group.id ASC`,
       [food.id],
     );
     const nutrientRows =
@@ -1195,16 +1209,15 @@ export class DietPlanningService {
       permission !== 'reader',
     );
     if (diet.patientId === null) {
-      throw new ForbiddenException(
-        'La planeación nutricional requiere una dieta asociada a un paciente.',
+      await this.patientAccessService.requireProfessionalUser(userId, manager);
+    } else {
+      await this.patientAccessService.requirePatientPermission(
+        diet.patientId,
+        userId,
+        permission,
+        manager,
       );
     }
-    await this.patientAccessService.requirePatientPermission(
-      diet.patientId,
-      userId,
-      permission,
-      manager,
-    );
     return diet;
   }
 
@@ -1257,7 +1270,10 @@ export class DietPlanningService {
         );
       }
       const portion = await manager.getRepository(FoodPortions).findOne({
-        where: { id: dto.foodPortionId, foodVariantId: variantId },
+        where: {
+          id: dto.foodPortionId,
+          foodVariantId: variantId,
+        },
       });
       if (!portion) {
         throw new BadRequestException(
