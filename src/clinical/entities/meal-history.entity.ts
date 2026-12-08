@@ -69,6 +69,21 @@ export class MealHistory {
   calories!: number;
 
   @Column({
+    name: 'consumed_at',
+    type: 'datetime',
+    precision: 6,
+  })
+  consumedAt!: Date;
+
+  @Column({
+    name: 'prescribed_diet_meal_id',
+    type: 'int',
+    unsigned: true,
+    nullable: true,
+  })
+  prescribedDietMealId!: number | null;
+
+  @Column({
     type: 'text',
     name: 'notes',
     nullable: true,
@@ -110,4 +125,6 @@ export class MealHistory {
     (mealHistoryChanges) => mealHistoryChanges.mealHistory,
   )
   mealHistoryChanges!: MealHistoryChanges[];
+
+  consumedFoods?: import('./meal-history-food.entity').MealHistoryFood[];
 }

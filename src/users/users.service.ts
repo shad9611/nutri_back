@@ -12,8 +12,9 @@ import { Repository } from 'typeorm';
 
 import { User } from './user.entity';
 import { ProfessionalLicenseStatus, UserRole } from './user.enums';
-import { StorageService } from 'src/storage/storage.service';
+import { StorageService } from '../storage/storage.service';
 import { PatientProfessionalAccess } from '../patients/patient-professional-access.entity';
+import { UserResponseDto } from './dto/user-response.dto';
 
 interface CreateUserData {
   name: string;
@@ -44,6 +45,21 @@ export class UsersService {
     }
 
     return user;
+  }
+
+  async toResponse(user: User): Promise<UserResponseDto> {
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      professionalLicense: user.professionalLicense,
+      professionalLicenseStatus: user.professionalLicenseStatus,
+      status: user.status,
+      avatarUrl: user.avatarKey
+        ? await this.storageService.getSignedUrl(user.avatarKey)
+        : null,
+    };
   }
 
   async findByEmail(email: string): Promise<User | null> {
@@ -92,6 +108,18 @@ export class UsersService {
       professionalLicenseStatus: data.professionalLicenseStatus ?? null,
     });
 
+    return this.usersRepository.save(user);
+  }
+
+  async updateProfile(id: number, name: string): Promise<User> {
+    const user = await this.findById(id);
+    const normalizedName = name.trim();
+
+    if (!normalizedName) {
+      throw new BadRequestException('El nombre es obligatorio');
+    }
+
+    user.name = normalizedName;
     return this.usersRepository.save(user);
   }
 
@@ -179,6 +207,24 @@ export class UsersService {
     };
 
     const extension = extensionMap[file.mimetype];
+    const isValidImage =
+      file.mimetype === 'image/jpeg'
+        ? file.buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))
+        : file.mimetype === 'image/png'
+          ? file.buffer
+              .subarray(0, 8)
+              .equals(
+                Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+              )
+          : file.buffer.toString('ascii', 0, 4) === 'RIFF' &&
+            file.buffer.toString('ascii', 8, 12) === 'WEBP';
+
+    if (!isValidImage) {
+      throw new BadRequestException(
+        'El contenido del archivo no coincide con una imagen JPG, PNG o WEBP',
+      );
+    }
+
     const previousAvatarKey = user.avatarKey;
     const avatarKey = `avatars/${userId}/${randomUUID()}.${extension}`;
 

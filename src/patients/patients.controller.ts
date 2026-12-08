@@ -12,7 +12,6 @@ import {
   Query,
   Req,
   UseGuards,
-  UseInterceptors,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -24,7 +23,7 @@ import { ListPatientsQueryDto } from './dto/list-patients-query.dto';
 import { UpdatePatientDto } from './dto/update-patient.dto';
 import { PatientsService } from './patients.service';
 import { Patients } from './patient.entity';
-import { TransactionInterceptor } from 'src/database/transaction/transaction.interceptor';
+import { Transactional } from '../database/transaction/transactional.decorator';
 import { PatientAccessService } from './patient-access.service';
 import {
   GrantPatientAccessDto,
@@ -43,8 +42,6 @@ type AuthenticatedRequest = Request & {
     id: number;
   };
 };
-
-export const Transactional = () => UseInterceptors(TransactionInterceptor);
 
 @Controller({ path: 'patients', version: '1' })
 @UseGuards(JwtAuthGuard)
@@ -94,6 +91,14 @@ export class PatientsController {
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {
     await this.patientsService.remove(id, request.user.id);
+  }
+
+  @Post(':id/account-invitation')
+  invitePatientAccount(
+    @Param() { id }: PatientIdParam,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.patientsService.invitePatientAccount(id, request.user.id);
   }
 }
 

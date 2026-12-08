@@ -14,23 +14,17 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.getOrThrow<string>('JWT_SECRET'),
+      secretOrKey: configService.getOrThrow<string>('auth.jwtSecret'),
     });
   }
 
   async validate(payload: { sub: number; email: string; role: string }) {
     const user = await this.usersService.findById(payload.sub);
 
-     if (!user || !user.status) {
+    if (!user || !user.status) {
       throw new UnauthorizedException('Sesión inválida');
     }
 
-    return {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      professionalLicense: user.professionalLicense,
-    };
+    return this.usersService.toResponse(user);
   }
 }

@@ -103,6 +103,22 @@ export class Diets {
 
   @Column({
     type: 'datetime',
+    name: 'published_at',
+    nullable: true,
+    precision: 6,
+  })
+  publishedAt!: Date | null;
+
+  @Column({
+    type: 'datetime',
+    name: 'editable_until',
+    nullable: true,
+    precision: 6,
+  })
+  editableUntil!: Date | null;
+
+  @Column({
+    type: 'datetime',
     name: 'created_at',
     nullable: false,
     default: () => 'CURRENT_TIMESTAMP(6)',

@@ -1,5 +1,7 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayNotEmpty,
+  IsArray,
   IsDateString,
   IsInt,
   IsNumber,
@@ -8,7 +10,20 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
+
+class ProgressMeasurementInputDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  measurementDefinitionId!: number;
+
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
+  value!: number;
+}
 
 export class CreateProgressRecordDto {
   @Type(() => Number)
@@ -19,10 +34,18 @@ export class CreateProgressRecordDto {
   @IsDateString()
   recordDate!: string;
 
+  @IsOptional()
   @Type(() => Number)
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01)
-  weight!: number;
+  weight?: number;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayNotEmpty()
+  @ValidateNested({ each: true })
+  @Type(() => ProgressMeasurementInputDto)
+  measurements?: ProgressMeasurementInputDto[];
 
   @IsOptional()
   @Type(() => Number)

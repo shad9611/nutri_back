@@ -17,6 +17,7 @@ import {
 } from '../entities/diet-planning.entity';
 import { DietMeals } from '../entities/diet-meal.entity';
 import { Diets } from '../entities/diet.entity';
+import { DietChangeAudit } from '../entities/diet-change-audit.entity';
 import {
   ExchangeSystems,
   FoodExchangeItems,
@@ -85,7 +86,16 @@ export class DietPlanningService {
     return this.dataSource.transaction(async (manager) => {
       await this.requireDietPermission(manager, dietId, userId, 'editor');
       await this.requireEditableMeal(manager, dietId, mealId);
-      return this.saveItem(manager, mealId, dto);
+      const saved = await this.saveItem(manager, mealId, dto);
+      await this.recordDietChange(
+        manager,
+        dietId,
+        userId,
+        'food_added',
+        {},
+        { mealId, item: dto },
+      );
+      return saved;
     });
   }
 
@@ -168,6 +178,13 @@ export class DietPlanningService {
       await this.requireDietPermission(manager, dietId, userId, 'editor');
       const repository = manager.getRepository(DietMeals);
       const currentMeals = await repository.find({ where: { dietId } });
+      const previousMeals = currentMeals.map((meal) => ({
+        id: meal.id,
+        name: meal.name,
+        mealTime: meal.mealTime,
+        foods: meal.foods,
+        calories: meal.calories,
+      }));
       const requestedIds = dto.meals.flatMap((meal) =>
         meal.id === undefined ? [] : [meal.id],
       );
@@ -237,6 +254,14 @@ export class DietPlanningService {
         }
         await repository.save(savedMeal);
       }
+      await this.recordDietChange(
+        manager,
+        dietId,
+        userId,
+        'meals_replaced',
+        { meals: previousMeals },
+        { meals: dto.meals },
+      );
     });
 
     return this.getEditorData(dietId, userId);
@@ -398,7 +423,31 @@ export class DietPlanningService {
           );
         }
       }
-      await manager.getRepository(Diets).update(dietId, { status: 'active' });
+      const settings = await manager.query<
+        { diet_edit_window_days: number | string }[]
+      >(
+        `SELECT diet_edit_window_days
+         FROM nutritionist_settings WHERE nutritionist_id = ?`,
+        [userId],
+      );
+      const editWindowDays = Number(settings[0]?.diet_edit_window_days ?? 7);
+      const publishedAt = new Date();
+      const editableUntil = new Date(
+        publishedAt.getTime() + editWindowDays * 24 * 60 * 60 * 1000,
+      );
+      await manager.getRepository(Diets).update(dietId, {
+        status: 'active',
+        publishedAt,
+        editableUntil,
+      });
+      await this.recordDietChange(
+        manager,
+        dietId,
+        userId,
+        'published',
+        { status: 'draft' },
+        { status: 'active', publishedAt, editableUntil },
+      );
     });
 
     return this.getEditorData(dietId, userId);
@@ -430,12 +479,27 @@ export class DietPlanningService {
         dto.exchangeItemId !== undefined ||
         dto.nutritionSourceId !== undefined;
       if (!compositionChanged) {
+        const previous = { notes: current.notes, sortOrder: current.sortOrder };
         if (dto.notes !== undefined) current.notes = dto.notes;
         if (dto.sortOrder !== undefined) current.sortOrder = dto.sortOrder;
         await itemRepository.save(current);
+        await this.recordDietChange(
+          manager,
+          meal.dietId,
+          userId,
+          'food_updated',
+          previous,
+          { notes: current.notes, sortOrder: current.sortOrder },
+        );
         return this.loadItem(manager, current.id);
       }
 
+      const previous = {
+        foodVariantId: current.foodVariantId,
+        quantity: current.quantity,
+        unit: current.unit,
+        foodPortionId: current.foodPortionId,
+      };
       const variantId = dto.foodVariantId ?? current.foodVariantId;
       const variant = await this.requireActiveVariant(manager, variantId);
       const unitChanged = dto.unit !== undefined && dto.unit !== current.unit;
@@ -501,6 +565,14 @@ export class DietPlanningService {
         );
         await this.saveSnapshots(manager, saved.id, calculated);
       }
+      await this.recordDietChange(
+        manager,
+        meal.dietId,
+        userId,
+        'food_updated',
+        previous,
+        { ...dto },
+      );
 
       return this.loadItem(manager, saved.id);
     });
@@ -520,7 +592,16 @@ export class DietPlanningService {
         item.dietMealId,
       );
       await this.requireDietPermission(manager, meal.dietId, userId, 'editor');
+      const previous = { ...item };
       await manager.getRepository(DietMealItems).delete(id);
+      await this.recordDietChange(
+        manager,
+        meal.dietId,
+        userId,
+        'food_removed',
+        previous,
+        {},
+      );
     });
   }
 
@@ -673,7 +754,16 @@ export class DietPlanningService {
         fatGramsTarget: String(dto.fatGramsTarget),
         calculationMethod: dto.calculationMethod,
       });
-      return repository.save(target);
+      const saved = await repository.save(target);
+      await this.recordDietChange(
+        manager,
+        dietId,
+        userId,
+        'nutrition_targets_updated',
+        current ? { ...current } : {},
+        { ...saved },
+      );
+      return saved;
     });
   }
 
@@ -1194,7 +1284,33 @@ export class DietPlanningService {
         'No se puede modificar una dieta completada.',
       );
     }
+    if (
+      editable &&
+      diet.status === 'active' &&
+      (!diet.editableUntil || diet.editableUntil.getTime() <= Date.now())
+    ) {
+      throw new BadRequestException(
+        'Venció el plazo de edición de esta dieta publicada.',
+      );
+    }
     return diet;
+  }
+
+  private async recordDietChange(
+    manager: EntityManager,
+    dietId: number,
+    userId: number,
+    changeType: string,
+    previousValues: Record<string, unknown>,
+    newValues: Record<string, unknown>,
+  ): Promise<void> {
+    await manager.getRepository(DietChangeAudit).save({
+      dietId,
+      changedByUserId: userId,
+      changeType,
+      previousValues,
+      newValues,
+    });
   }
 
   private async requireDietPermission(

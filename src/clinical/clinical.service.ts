@@ -4,7 +4,7 @@ import { DataSource } from 'typeorm';
 import { readFile } from 'fs/promises';
 import { join } from 'path';
 import * as Handlebars from 'handlebars';
-import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
+import { HtmlToPdfService } from '../common/pdf/html-to-pdf.service';
 import { PatientAccessService } from '../patients/patient-access.service';
 
 const tables = new Set([

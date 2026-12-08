@@ -6,6 +6,7 @@
  */
 
 import { Patients } from '../../patients/patient.entity';
+import { ProgressMeasurement } from './progress-measurement.entity';
 import {
   Column,
   Entity,
@@ -43,11 +44,11 @@ export class ProgressRecords {
   @Column({
     type: 'decimal',
     name: 'weight',
-    nullable: false,
+    nullable: true,
     precision: 5,
     scale: 2,
   })
-  weight!: number;
+  weight!: number | null;
 
   @Column({
     type: 'int',
@@ -107,4 +108,6 @@ export class ProgressRecords {
     referencedColumnName: 'id',
   })
   patient!: Patients;
+
+  measurements?: ProgressMeasurement[];
 }

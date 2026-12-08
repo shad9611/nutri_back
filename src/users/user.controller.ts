@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -18,12 +19,11 @@ import { Request } from 'express';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { UsersService } from './users.service';
-import { User } from './user.entity';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
-import { StorageService } from 'src/storage/storage.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -34,31 +34,34 @@ type AuthenticatedRequest = Request & {
 @Controller('users')
 @ApiTags('Users')
 export class UsersController {
-  constructor(
-    private readonly usersService: UsersService,
-    private readonly storageService: StorageService,
-  ) {}
+  constructor(private readonly usersService: UsersService) {}
 
   @Get(':id')
-  async findById(@Param('id', ParseIntPipe) id: number) {
-    const user = await this.usersService.findById(id);
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  async findById(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    if (id !== req.user.id) {
+      throw new ForbiddenException(
+        'No tienes permiso para consultar este usuario',
+      );
+    }
 
-    return this.toResponse(user);
+    const user = await this.usersService.findById(id);
+    return this.usersService.toResponse(user);
   }
 
-  private async toResponse(user: Partial<User>) {
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      professionalLicense: user.professionalLicense,
-      professionalLicenseStatus: user.professionalLicenseStatus,
-      status: user.status,
-      avatarUrl: user.avatarKey
-        ? await this.storageService.getSignedUrl(user.avatarKey)
-        : null,
-    };
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  async updateProfile(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: UpdateProfileDto,
+  ) {
+    const user = await this.usersService.updateProfile(req.user.id, dto.name);
+    return this.usersService.toResponse(user);
   }
 
   @Post('me/avatar')
@@ -73,7 +76,7 @@ export class UsersController {
   ) {
     const user = await this.usersService.updateAvatar(req.user.id, file);
 
-    return this.toResponse(user);
+    return this.usersService.toResponse(user);
   }
 
   @Patch('me/password')

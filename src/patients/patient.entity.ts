@@ -28,6 +28,15 @@ export class Patients {
   id!: number;
 
   @Column({
+    type: 'int',
+    name: 'user_id',
+    nullable: true,
+    unsigned: true,
+    unique: true,
+  })
+  userId!: number | null;
+
+  @Column({
     type: 'varchar',
     name: 'name',
     nullable: false,

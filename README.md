@@ -303,3 +303,37 @@ En entornos distintos de producción, Swagger UI está disponible en
 `POST /api/v1/auth/login`, copia el JWT y selecciónalo en **Authorize** para
 probar las rutas protegidas. El esquema Swagger genera sus campos a partir de
 los DTOs y sus validaciones.
+
+## Recuperación de contraseña
+
+La recuperación usa un enlace temporal de un solo uso. Configura SMTP y la URL
+pública del frontend en el entorno de la API:
+
+```env
+WEB_APP_URL=https://app.example.com
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=...
+SMTP_PASSWORD=...
+SMTP_FROM=no-reply@example.com
+```
+
+`SMTP_USER` y `SMTP_PASSWORD` deben configurarse juntos; la autenticación SMTP
+es opcional si el servidor no la requiere. En producción, `SMTP_HOST`,
+`SMTP_FROM`, `WEB_APP_URL` y `CORS_ORIGINS` son obligatorios. No guardes
+credenciales en el repositorio.
+
+- `POST /api/v1/auth/password-reset/request` recibe `{ "email": "..." }` y
+  responde siempre con el mismo mensaje genérico cuando el envío está
+  configurado, exista o no la cuenta. Tiene un límite independiente de cinco
+  solicitudes por minuto.
+- `POST /api/v1/auth/password-reset/confirm` recibe
+  `{ "token": "...", "newPassword": "..." }`.
+
+El token aleatorio se conserva como hash SHA-256, vence en 15 minutos y se
+consume una sola vez. Solicitar un enlace nuevo invalida los anteriores. La
+migración `CreatePasswordResetTokens1792970000000` debe aplicarse antes de
+habilitar el flujo. En desarrollo sin SMTP configurado, la solicitud responde
+`503 Service Unavailable`; no se devuelve ni se registra el token en el
+navegador o en los logs.

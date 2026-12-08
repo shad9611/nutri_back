@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { In, IsNull, Repository } from 'typeorm';
 
 import { Patients } from '../../patients/patient.entity';
 import { CreateDietDto } from '../dto/create-diet.dto';
@@ -12,6 +12,8 @@ import { UpdateDietDto } from '../dto/update-diet.dto';
 import { Diets } from '../entities/diet.entity';
 import { PatientAccessService } from '../../patients/patient-access.service';
 import { PatientPermission } from '../../patients/patient-professional-access.entity';
+import { DietChangeAudit } from '../entities/diet-change-audit.entity';
+import { NutritionistSettings } from '../../patients/nutritionist-settings.entity';
 
 @Injectable()
 export class DietsService {
@@ -21,6 +23,8 @@ export class DietsService {
 
     @InjectRepository(Patients)
     private readonly patientsRepository: Repository<Patients>,
+    @InjectRepository(NutritionistSettings)
+    private readonly nutritionistSettingsRepository: Repository<NutritionistSettings>,
     private readonly patientAccessService: PatientAccessService,
   ) {}
 
@@ -52,6 +56,50 @@ export class DietsService {
     return builder.getMany();
   }
 
+  async listForPatientAccount(userId: number): Promise<Diets[]> {
+    const patient = await this.patientsRepository.findOne({
+      where: { userId, deletedAt: IsNull(), status: 'active' },
+      select: { id: true },
+    });
+    if (!patient) {
+      throw new NotFoundException('No hay un expediente activo vinculado.');
+    }
+
+    return this.dietsRepository.find({
+      where: {
+        patientId: patient.id,
+        status: In(['active', 'completed']),
+        deletedAt: IsNull(),
+      },
+      relations: { dietMeals: true, patient: true },
+      order: { createdAt: 'DESC', id: 'DESC' },
+    });
+  }
+
+  async findForPatientAccount(dietId: number, userId: number): Promise<Diets> {
+    const patient = await this.patientsRepository.findOne({
+      where: { userId, deletedAt: IsNull(), status: 'active' },
+      select: { id: true },
+    });
+    if (!patient) {
+      throw new NotFoundException('No hay un expediente activo vinculado.');
+    }
+
+    const diet = await this.dietsRepository.findOne({
+      where: {
+        id: dietId,
+        patientId: patient.id,
+        status: In(['active', 'completed']),
+        deletedAt: IsNull(),
+      },
+      relations: { dietMeals: true, patient: true },
+    });
+    if (!diet) {
+      throw new NotFoundException('Dieta no encontrada.');
+    }
+    return diet;
+  }
+
   async findById(
     id: number,
     userId: number,
@@ -73,6 +121,16 @@ export class DietsService {
         diet.patientId,
         userId,
         permission,
+      );
+    }
+
+    if (
+      permission !== 'reader' &&
+      diet.status === 'active' &&
+      (!diet.editableUntil || diet.editableUntil.getTime() <= Date.now())
+    ) {
+      throw new BadRequestException(
+        'Venció el plazo de edición de esta dieta publicada.',
       );
     }
 
@@ -120,6 +178,24 @@ export class DietsService {
 
   async update(id: number, dto: UpdateDietDto, userId: number): Promise<Diets> {
     const current = await this.findById(id, userId, 'editor');
+    const previousStatus = current.status;
+    if (
+      current.status === 'active' &&
+      (!current.editableUntil || current.editableUntil.getTime() <= Date.now())
+    ) {
+      throw new BadRequestException(
+        'Venció el plazo de edición de esta dieta publicada.',
+      );
+    }
+    const previousValues = {
+      name: current.name,
+      startDate: current.startDate,
+      endDate: current.endDate,
+      calories: current.calories,
+      objective: current.objective,
+      notes: current.notes,
+      status: current.status,
+    };
 
     if (dto.patientId != null) {
       if (current.patientId !== null && current.patientId !== dto.patientId) {
@@ -189,7 +265,54 @@ export class DietsService {
       ...(dto.status !== undefined && { status: dto.status }),
     });
 
-    return this.dietsRepository.save(current);
+    return this.dietsRepository.manager.transaction(async (manager) => {
+      const saved = await manager.getRepository(Diets).save(current);
+      if (previousStatus === 'active') {
+        await manager.getRepository(DietChangeAudit).save({
+          dietId: id,
+          changedByUserId: userId,
+          changeType: 'diet_updated',
+          previousValues,
+          newValues: {
+            name: saved.name,
+            startDate: saved.startDate,
+            endDate: saved.endDate,
+            calories: saved.calories,
+            objective: saved.objective,
+            notes: saved.notes,
+            status: saved.status,
+          },
+        });
+      }
+      return saved;
+    });
+  }
+
+  async getDietEditWindowDays(userId: number): Promise<number> {
+    await this.patientAccessService.requireProfessionalUser(userId);
+    const settings = await this.nutritionistSettingsRepository.findOne({
+      where: { nutritionistId: userId },
+    });
+    if (!settings) {
+      throw new NotFoundException(
+        'No se encontraron preferencias profesionales.',
+      );
+    }
+    return settings.dietEditWindowDays;
+  }
+
+  async updateDietEditWindowDays(
+    userId: number,
+    days: number,
+  ): Promise<{ dietEditWindowDays: number }> {
+    await this.patientAccessService.requireProfessionalUser(userId);
+    const repository = this.nutritionistSettingsRepository;
+    const settings =
+      (await repository.findOne({ where: { nutritionistId: userId } })) ??
+      repository.create({ nutritionistId: userId, dietEditWindowDays: 7 });
+    settings.dietEditWindowDays = days;
+    const saved = await repository.save(settings);
+    return { dietEditWindowDays: saved.dietEditWindowDays };
   }
 
   private async validateTemplate(

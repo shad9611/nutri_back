@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -11,17 +12,21 @@ import { User } from '../users/user.entity';
 import { UserRole } from '../users/user.enums';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
-import { StorageService } from 'src/storage/storage.service';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
-    private readonly storageService: StorageService,
   ) {}
 
   async register(registerDto: RegisterDto) {
+    if (registerDto.role !== UserRole.NUTRITIONIST) {
+      throw new ForbiddenException(
+        'Las cuentas de paciente se crean mediante invitación desde su expediente.',
+      );
+    }
+
     const name = registerDto.name.trim();
     const email = registerDto.email.trim().toLowerCase();
     const professionalLicense = registerDto.professionalLicense?.trim() || null;
@@ -34,12 +39,6 @@ export class AuthService {
     if (registerDto.role === UserRole.NUTRITIONIST && !professionalLicense) {
       throw new ConflictException(
         'La cédula profesional es obligatoria para los nutriólogos',
-      );
-    }
-
-    if (registerDto.role === UserRole.CLIENT && professionalLicense) {
-      throw new ConflictException(
-        'Los clientes no deben registrar una cédula profesional',
       );
     }
 
@@ -101,24 +100,7 @@ export class AuthService {
 
     return {
       accessToken,
-      user: await this.toUserResponse(user),
-    };
-  }
-
-  private async toUserResponse(user: User) {
-    const avatarUrl = user.avatarKey
-      ? await this.storageService.getSignedUrl(user.avatarKey)
-      : null;
-
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      professionalLicense: user.professionalLicense,
-      professionalLicenseStatus: user.professionalLicenseStatus,
-      status: user.status,
-      avatarUrl,
+      user: await this.usersService.toResponse(user),
     };
   }
 }

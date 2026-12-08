@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { Patients } from '../../patients/patient.entity';
 import { PatientNutritionConfig } from '../entities/patient-nutrition-config.entity';
@@ -80,7 +84,7 @@ export class NutritionConfigService {
       100;
 
     if (!isMacroValid) {
-      throw new NotFoundException(
+      throw new BadRequestException(
         'La suma de los porcentajes de proteína, carbohidratos y grasas debe ser igual a 100.',
       );
     }

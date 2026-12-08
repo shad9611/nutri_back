@@ -9,6 +9,11 @@ import { MealHistory } from './entities/meal-history.entity';
 import { MealHistoryChanges } from './entities/meal-history-change.entity';
 import { ProgressRecords } from './entities/progress-record.entity';
 import { Patients } from '../patients/patient.entity';
+import { NutritionistSettings } from '../patients/nutritionist-settings.entity';
+import { DietChangeAudit } from './entities/diet-change-audit.entity';
+import { MeasurementDefinition } from './entities/measurement-definition.entity';
+import { ProgressMeasurement } from './entities/progress-measurement.entity';
+import { MealHistoryFood } from './entities/meal-history-food.entity';
 
 import { DietsService } from './services/diets.service';
 import { DietMealsService } from './services/diet-meals.service';
@@ -17,13 +22,17 @@ import { MealHistoryChangesService } from './services/meal-history-changes.servi
 
 import { ClinicalController } from './clinical.controller';
 import { ClinicalService } from './clinical.service';
-import { DietsController } from './controllers/diets.controller';
+import {
+  DietsController,
+  PatientDietsController,
+  DietEditWindowController,
+} from './controllers/diets.controller';
 import { DietMealsController } from './controllers/diet-meals.controller';
 import { MealHistoryController } from './controllers/meal-history.controller';
 import { MealHistoryChangesController } from './controllers/meal-history-changes.controller';
 import { ProgressRecordController } from './controllers/progress-record.controller';
 import { ProgressRecordService } from './services/progress-record.service';
-import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
+import { HtmlToPdfService } from '../common/pdf/html-to-pdf.service';
 import {
   ExchangeSystems,
   FoodExchangeItems,
@@ -58,6 +67,10 @@ import {
 import { DietNutritionCalculatorService } from './services/diet-nutrition-calculator.service';
 import { DietPlanningService } from './services/diet-planning.service';
 import { NutritionCatalogService } from './services/nutrition-catalog.service';
+import { SmaeCatalogService } from './services/smae-catalog.service';
+import { SmaeCatalogController } from './controllers/smae-catalog.controller';
+import { MeasurementDefinitionController } from './controllers/measurement-definition.controller';
+import { MeasurementDefinitionService } from './services/measurement-definition.service';
 
 @Module({
   imports: [
@@ -70,6 +83,11 @@ import { NutritionCatalogService } from './services/nutrition-catalog.service';
       MealHistoryChanges,
       ProgressRecords,
       Patients,
+      NutritionistSettings,
+      DietChangeAudit,
+      MeasurementDefinition,
+      ProgressMeasurement,
+      MealHistoryFood,
       NutritionSources,
       FoodGroups,
       Foods,
@@ -88,6 +106,10 @@ import { NutritionCatalogService } from './services/nutrition-catalog.service';
   ],
   controllers: [
     DietsController,
+    PatientDietsController,
+    DietEditWindowController,
+    SmaeCatalogController,
+    MeasurementDefinitionController,
     DietMealsController,
     MealHistoryController,
     MealHistoryChangesController,
@@ -112,6 +134,8 @@ import { NutritionCatalogService } from './services/nutrition-catalog.service';
     ProgressRecordService,
     HtmlToPdfService,
     NutritionCatalogService,
+    SmaeCatalogService,
+    MeasurementDefinitionService,
     DietNutritionCalculatorService,
     DietPlanningService,
   ],

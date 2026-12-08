@@ -6,22 +6,14 @@ import {
 } from '@nestjs/common';
 import { DataSource, EntityManager, IsNull } from 'typeorm';
 import { Patients } from './patient.entity';
-import {
-  PatientProfessionalAccess,
-  PatientPermission,
-} from './patient-professional-access.entity';
+import { PatientPermission } from './patient-professional-access.entity';
+import { PatientAssignment } from './patient-assignment.entity';
 import { User } from '../users/user.entity';
 import { UserRole } from '../users/user.enums';
 import {
   GrantPatientAccessDto,
   TransferPatientOwnershipDto,
 } from './dto/grant-patient-access.dto';
-
-const permissionRank: Record<PatientPermission, number> = {
-  reader: 1,
-  editor: 2,
-  owner: 3,
-};
 
 @Injectable()
 export class PatientAccessService {
@@ -30,9 +22,9 @@ export class PatientAccessService {
   async requirePatientPermission(
     patientId: number,
     userId: number,
-    required: PatientPermission,
+    _required: PatientPermission,
     manager: EntityManager = this.dataSource.manager,
-  ): Promise<PatientProfessionalAccess> {
+  ): Promise<PatientAssignment> {
     await this.requireProfessionalUser(userId, manager);
     const patient = await manager.getRepository(Patients).findOne({
       where: { id: patientId, deletedAt: IsNull() },
@@ -42,18 +34,13 @@ export class PatientAccessService {
       throw new NotFoundException('Paciente no encontrado.');
     }
 
-    const access = await manager
-      .getRepository(PatientProfessionalAccess)
-      .findOne({ where: { patientId, professionalUserId: userId } });
-    if (!access) {
+    const assignment = await manager.getRepository(PatientAssignment).findOne({
+      where: { patientId, nutritionistId: userId, status: 'active' },
+    });
+    if (!assignment) {
       throw new NotFoundException('Paciente no encontrado.');
     }
-    if (permissionRank[access.permission] < permissionRank[required]) {
-      throw new ForbiddenException(
-        'No tienes permisos suficientes para esta acción.',
-      );
-    }
-    return access;
+    return assignment;
   }
 
   async requireProfessionalUser(
@@ -80,10 +67,12 @@ export class PatientAccessService {
   async accessiblePatientIds(userId: number): Promise<number[]> {
     await this.requireProfessionalUser(userId);
     const rows = await this.dataSource.query<{ patientId: number | string }[]>(
-      `SELECT access.patient_id AS patientId
-       FROM patient_professional_access access
-       INNER JOIN patients patient ON patient.id = access.patient_id
-       WHERE access.professional_user_id = ? AND patient.deleted_at IS NULL`,
+      `SELECT assignment.patient_id AS patientId
+       FROM patient_assignments assignment
+       INNER JOIN patients patient ON patient.id = assignment.patient_id
+       WHERE assignment.nutritionist_id = ?
+         AND assignment.status = 'active'
+         AND patient.deleted_at IS NULL`,
       [userId],
     );
     return rows.map((row) => Number(row.patientId));
@@ -96,16 +85,15 @@ export class PatientAccessService {
     await this.requirePatientPermission(patientId, ownerUserId, 'owner');
     return this.dataSource.query(
       `SELECT
-        access.professional_user_id AS professionalUserId,
+        assignment.nutritionist_id AS professionalUserId,
         professional.name AS name,
         professional.email AS email,
-        access.permission AS permission,
-        access.granted_by_user_id AS grantedByUserId,
-        access.created_at AS createdAt
-       FROM patient_professional_access access
-       INNER JOIN users professional ON professional.id = access.professional_user_id
-       WHERE access.patient_id = ?
-       ORDER BY access.permission DESC, professional.name ASC`,
+        'owner' AS permission,
+        assignment.nutritionist_id AS grantedByUserId,
+        assignment.assigned_at AS createdAt
+       FROM patient_assignments assignment
+       INNER JOIN users professional ON professional.id = assignment.nutritionist_id
+       WHERE assignment.patient_id = ? AND assignment.status = 'active'`,
       [patientId],
     );
   }
@@ -114,40 +102,12 @@ export class PatientAccessService {
     patientId: number,
     ownerUserId: number,
     dto: GrantPatientAccessDto,
-  ): Promise<PatientProfessionalAccess> {
-    return this.dataSource.transaction(async (manager) => {
-      await this.lockPatient(patientId, manager);
-      await this.requirePatientPermission(
-        patientId,
-        ownerUserId,
-        'owner',
-        manager,
-      );
-      await this.requireProfessionalUser(dto.professionalUserId, manager);
-
-      if (dto.professionalUserId === ownerUserId) {
-        throw new BadRequestException(
-          'El propietario actual no puede cambiar su propio permiso.',
-        );
-      }
-
-      const repository = manager.getRepository(PatientProfessionalAccess);
-      const current = await repository.findOne({
-        where: { patientId, professionalUserId: dto.professionalUserId },
-      });
-      if (current?.permission === 'owner') {
-        throw new BadRequestException(
-          'No se puede reemplazar el propietario de un paciente con esta operación.',
-        );
-      }
-      const access = repository.create({
-        patientId,
-        professionalUserId: dto.professionalUserId,
-        permission: dto.permission,
-        grantedByUserId: ownerUserId,
-      });
-      return repository.save(access);
-    });
+  ): Promise<PatientAssignment> {
+    await this.requirePatientPermission(patientId, ownerUserId, 'owner');
+    void dto;
+    throw new BadRequestException(
+      'Usa la operación de reasignación para cambiar al nutriólogo asignado.',
+    );
   }
 
   async revokeAccess(
@@ -163,19 +123,20 @@ export class PatientAccessService {
         'owner',
         manager,
       );
-      const repository = manager.getRepository(PatientProfessionalAccess);
-      const access = await repository.findOne({
-        where: { patientId, professionalUserId },
+      const repository = manager.getRepository(PatientAssignment);
+      const assignment = await repository.findOne({
+        where: {
+          patientId,
+          nutritionistId: professionalUserId,
+          status: 'active',
+        },
       });
-      if (!access) {
-        throw new NotFoundException('Acceso profesional no encontrado.');
+      if (!assignment) {
+        throw new NotFoundException('Asignación profesional no encontrada.');
       }
-      if (access.permission === 'owner') {
-        throw new BadRequestException(
-          'El propietario no puede revocarse; transfiere primero la propiedad.',
-        );
-      }
-      await repository.delete({ patientId, professionalUserId });
+      assignment.status = 'ended';
+      assignment.endedAt = new Date();
+      await repository.save(assignment);
     });
   }
 
@@ -183,7 +144,7 @@ export class PatientAccessService {
     patientId: number,
     ownerUserId: number,
     dto: TransferPatientOwnershipDto,
-  ): Promise<PatientProfessionalAccess> {
+  ): Promise<PatientAssignment> {
     return this.dataSource.transaction(async (manager) => {
       await this.lockPatient(patientId, manager);
       await this.requirePatientPermission(
@@ -199,28 +160,22 @@ export class PatientAccessService {
         );
       }
 
-      const repository = manager.getRepository(PatientProfessionalAccess);
-      const currentOwner = await repository.findOneOrFail({
-        where: { patientId, professionalUserId: ownerUserId },
+      const repository = manager.getRepository(PatientAssignment);
+      const currentAssignment = await repository.findOneOrFail({
+        where: { patientId, nutritionistId: ownerUserId, status: 'active' },
       });
-      const nextOwner =
-        (await repository.findOne({
-          where: { patientId, professionalUserId: dto.professionalUserId },
-        })) ??
+      currentAssignment.status = 'ended';
+      currentAssignment.endedAt = new Date();
+      await repository.save(currentAssignment);
+      return repository.save(
         repository.create({
           patientId,
-          professionalUserId: dto.professionalUserId,
-          permission: 'reader',
-          grantedByUserId: ownerUserId,
-        });
-
-      currentOwner.permission = 'editor';
-      currentOwner.grantedByUserId = ownerUserId;
-      await repository.save(currentOwner);
-
-      nextOwner.permission = 'owner';
-      nextOwner.grantedByUserId = ownerUserId;
-      return repository.save(nextOwner);
+          nutritionistId: dto.professionalUserId,
+          status: 'active',
+          assignedAt: new Date(),
+          endedAt: null,
+        }),
+      );
     });
   }
 
@@ -228,15 +183,16 @@ export class PatientAccessService {
     patientId: number,
     userId: number,
     manager: EntityManager,
-  ): Promise<PatientProfessionalAccess> {
+  ): Promise<PatientAssignment> {
     await this.requireProfessionalUser(userId, manager);
-    const repository = manager.getRepository(PatientProfessionalAccess);
+    const repository = manager.getRepository(PatientAssignment);
     return repository.save(
       repository.create({
         patientId,
-        professionalUserId: userId,
-        permission: 'owner',
-        grantedByUserId: userId,
+        nutritionistId: userId,
+        status: 'active',
+        assignedAt: new Date(),
+        endedAt: null,
       }),
     );
   }

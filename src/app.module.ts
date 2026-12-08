@@ -5,7 +5,11 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { configuration, validateEnvironment } from './config/configuration';
+import {
+  configuration,
+  environmentFilePaths,
+  validateEnvironment,
+} from './config/configuration';
 import { RedisModule } from './redis/redis.module';
 import { PatientsModule } from './patients/patients.module';
 import { ClinicalModule } from './clinical/clinical.module';
@@ -15,17 +19,14 @@ import { NutritionConfigModule } from './clinical/nutrition-config/nutrition-con
 import { DatabaseModule } from './database/transaction/transaction-module';
 import { StorageModule } from './storage/storage.module';
 
+const isTestEnvironment = process.env.NODE_ENV === 'test';
+
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       cache: true,
-      envFilePath: [
-        `.env.${process.env.NODE_ENV ?? 'development'}.local`,
-        '.env.local',
-        `.env.${process.env.NODE_ENV ?? 'development'}`,
-        '.env',
-      ],
+      envFilePath: environmentFilePaths(),
       load: [configuration],
       validate: validateEnvironment,
     }),
@@ -60,14 +61,13 @@ import { StorageModule } from './storage/storage.module';
             }),
           }),
         ]),
-    RedisModule,
-    ...(process.env.NODE_ENV === 'test' ? [] : [PatientsModule]),
-    ...(process.env.NODE_ENV === 'test' ? [] : [ClinicalModule]),
-    ...(process.env.NODE_ENV === 'test' ? [] : [NutritionConfigModule]),
-    DatabaseModule,
-    UsersModule,
-    AuthModule,
-    StorageModule,
+    ...(!isTestEnvironment ? [RedisModule] : []),
+    ...(!isTestEnvironment ? [PatientsModule] : []),
+    ...(!isTestEnvironment ? [ClinicalModule] : []),
+    ...(!isTestEnvironment ? [NutritionConfigModule] : []),
+    ...(!isTestEnvironment
+      ? [DatabaseModule, UsersModule, AuthModule, StorageModule]
+      : []),
   ],
   controllers: [AppController],
   providers: [
