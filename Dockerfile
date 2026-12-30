@@ -5,9 +5,15 @@ WORKDIR /app
 ENV PUPPETEER_SKIP_DOWNLOAD=true
 
 FROM base AS build-deps
+
+# Pin npm to the version compatible with the current lockfile.
+RUN npm install --global npm@11.21.3 \
+    && npm --version
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 make g++ \
     && rm -rf /var/lib/apt/lists/*
+
 COPY package.json package-lock.json ./
 RUN npm ci
 
