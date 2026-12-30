@@ -24,42 +24,22 @@ export class AuthService {
   async register(registerDto: RegisterDto) {
     const name = registerDto.name.trim();
     const email = registerDto.email.trim().toLowerCase();
-    const professionalLicense = registerDto.professionalLicense?.trim() || null;
 
     const existingUser = await this.usersService.findByEmail(email);
     if (existingUser) {
       throw new ConflictException('El correo electrónico ya está registrado');
     }
 
-    if (registerDto.role === UserRole.NUTRITIONIST && !professionalLicense) {
-      throw new ConflictException(
-        'La cédula profesional es obligatoria para los nutriólogos',
-      );
-    }
-
-    if (registerDto.role === UserRole.CLIENT && professionalLicense) {
-      throw new ConflictException(
-        'Los clientes no deben registrar una cédula profesional',
-      );
-    }
-
-    if (professionalLicense) {
-      const existingLicense =
-        await this.usersService.findByProfessionalLicense(professionalLicense);
-
-      if (existingLicense) {
-        throw new ConflictException('La cédula profesional ya está registrada');
-      }
-    }
-
     const passwordHash = await argon2.hash(registerDto.password);
 
+    // Public self-registration always creates a client.
+    // Privileged roles must be provisioned through a separate trusted process.
     const user = await this.usersService.create({
       name,
       email,
       passwordHash,
-      role: registerDto.role,
-      professionalLicense,
+      role: UserRole.CLIENT,
+      professionalLicense: null,
     });
 
     return this.buildAuthResponse(user);
