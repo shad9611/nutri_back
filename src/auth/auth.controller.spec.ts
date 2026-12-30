@@ -54,21 +54,26 @@ describe('AuthController registration (e2e)', () => {
     await app.close();
   });
 
-  it('rejects a role supplied in the registration body', async () => {
+  it.each([
+    ['admin role', { role: 'admin' }],
+    ['nutritionist role', { role: 'nutritionist' }],
+    ['unknown role', { role: 'owner' }],
+    ['professional license', { professionalLicense: 'ABC-123' }],
+  ])('rejects a client-supplied %s', async (_description, extraFields) => {
     await request(app.getHttpServer())
       .post('/api/v1/auth/register')
       .send({
         name: 'Test User',
         email: 'test@example.com',
         password: 'secure-password',
-        role: 'admin',
+        ...extraFields,
       })
       .expect(400);
 
     expect(authService.register).not.toHaveBeenCalled();
   });
 
-  it('accepts registration data without a role field', async () => {
+  it('accepts registration data without role or professional license', async () => {
     authService.register.mockResolvedValue({ accessToken: 'token' });
 
     await request(app.getHttpServer())
