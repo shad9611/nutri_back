@@ -25,7 +25,7 @@ ENV NODE_ENV=production \
     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 WORKDIR /app
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends chromium ca-certificates fonts-liberation libstdc++ \
+    && apt-get install -y --no-install-recommends chromium ca-certificates fonts-liberation libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=production-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
