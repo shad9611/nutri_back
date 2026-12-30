@@ -73,7 +73,6 @@ describe('AuthService.register', () => {
 
   it('hashes the password before persisting the account', async () => {
     const password = 'secure-password';
-    const hashSpy = jest.spyOn(argon2, 'hash');
 
     await authService.register({
       name: 'Test User',
@@ -81,13 +80,13 @@ describe('AuthService.register', () => {
       password,
     });
 
-    expect(hashSpy).toHaveBeenCalledWith(password);
-    expect(usersService.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        passwordHash: expect.any(String),
-      }),
-    );
+    const createdUserData = usersService.create.mock.calls[0][0];
 
-    hashSpy.mockRestore();
+    expect(createdUserData.passwordHash).toEqual(expect.any(String));
+    expect(createdUserData.passwordHash).not.toBe(password);
+
+    await expect(
+      argon2.verify(createdUserData.passwordHash, password),
+    ).resolves.toBe(true);
   });
 });
