@@ -14,6 +14,11 @@ import {
   FoodExchanges,
   FoodExchangeItems,
 } from './entities/nutrition-catalog.entity';
+import {
+  DietMealItems,
+  DietNutritionTargets,
+  DietItemNutrientSnapshots,
+} from './entities/diet-planning.entity';
 import { Diets } from './entities/diet.entity';
 import { DietMeals } from './entities/diet-meal.entity';
 import { MealHistory } from './entities/meal-history.entity';
@@ -43,6 +48,9 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
+      DietMealItems,
+      DietNutritionTargets,
+      DietItemNutrientSnapshots,
       NutritionSources,
       FoodGroups,
       Foods,
