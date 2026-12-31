@@ -146,6 +146,9 @@ export const configuration = () => ({
     name: process.env.MYSQL_DATABASE,
     serverPublicKeyPath: process.env.MYSQL_SERVER_PUBLIC_KEY_PATH,
   },
+  smae: {
+    apiUrl: process.env.SMAE_API_URL,
+  },
   redis: {
     host: process.env.REDIS_HOST,
     port: Number(process.env.REDIS_PORT ?? 6379),
