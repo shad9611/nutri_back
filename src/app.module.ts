@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
@@ -46,18 +47,29 @@ import { StorageModule } from './storage/storage.module';
       : [
           TypeOrmModule.forRootAsync({
             inject: [ConfigService],
-            useFactory: (configService: ConfigService) => ({
-              type: 'mysql' as const,
-              host: configService.getOrThrow<string>('database.host'),
-              port: configService.getOrThrow<number>('database.port'),
-              username: configService.getOrThrow<string>('database.username'),
-              password: configService.get<string>('database.password'),
-              database: configService.getOrThrow<string>('database.name'),
-              autoLoadEntities: true,
-              synchronize: false,
-              retryAttempts: 5,
-              retryDelay: 3000,
-            }),
+            useFactory: (configService: ConfigService) => {
+              const serverPublicKeyPath = configService.get<string>(
+                'database.serverPublicKeyPath',
+              );
+
+              return {
+                type: 'mysql' as const,
+                host: configService.getOrThrow<string>('database.host'),
+                port: configService.getOrThrow<number>('database.port'),
+                username: configService.getOrThrow<string>('database.username'),
+                password: configService.get<string>('database.password'),
+                database: configService.getOrThrow<string>('database.name'),
+                autoLoadEntities: true,
+                synchronize: false,
+                retryAttempts: 5,
+                retryDelay: 3000,
+                extra: serverPublicKeyPath
+                  ? {
+                      serverPublicKey: readFileSync(serverPublicKeyPath, 'utf8'),
+                    }
+                  : undefined,
+              };
+            },
           }),
         ]),
     RedisModule,
