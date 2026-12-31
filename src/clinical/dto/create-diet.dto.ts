@@ -48,6 +48,6 @@ export class CreateDietDto {
   notes?: string | null;
 
   @IsOptional()
-  @IsIn(['active', 'completed'])
-  status?: 'active' | 'completed';
+  @IsIn(['draft', 'active', 'completed'])
+  status?: 'draft' | 'active' | 'completed';
 }

@@ -10,7 +10,7 @@ import {
   FoodVariants,
 } from '../entities/nutrition-catalog.entity';
 
-interface CatalogNutrientRow {
+export interface CatalogNutrientRow {
   foodVariantId: number;
   nutrientId: number;
   nutrientCode: string;
