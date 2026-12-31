@@ -21,6 +21,7 @@ import { MealHistoryChanges } from './entities/meal-history-change.entity';
 import { ProgressRecords } from './entities/progress-record.entity';
 import { Patients } from '../patients/patient.entity';
 
+import { NutritionCatalogReaderService } from './services/nutrition-catalog-reader.service';
 import { SmaeCatalogService } from './services/smae-catalog.service';
 import { DietNutritionCalculatorService } from './services/diet-nutrition-calculator.service';
 import { DietsService } from './services/diets.service';
@@ -69,6 +70,7 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
     ProgressRecordController,
   ],
   providers: [
+    NutritionCatalogReaderService,
     SmaeCatalogService,
     DietNutritionCalculatorService,
     DietsService,
@@ -80,6 +82,7 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
     HtmlToPdfService,
   ],
   exports: [
+    NutritionCatalogReaderService,
     SmaeCatalogService,
     DietNutritionCalculatorService,
     DietsService,
