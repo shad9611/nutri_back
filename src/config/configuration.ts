@@ -43,6 +43,10 @@ class EnvironmentVariables {
   @IsNotEmpty()
   MYSQL_DATABASE!: string;
 
+  @IsOptional()
+  @IsString()
+  MYSQL_SERVER_PUBLIC_KEY_PATH?: string;
+
   @IsString()
   @IsNotEmpty()
   REDIS_HOST!: string;
@@ -114,6 +118,7 @@ export const configuration = () => ({
     username: process.env.MYSQL_USER,
     password: process.env.MYSQL_PASSWORD,
     name: process.env.MYSQL_DATABASE,
+    serverPublicKeyPath: process.env.MYSQL_SERVER_PUBLIC_KEY_PATH,
   },
   redis: {
     host: process.env.REDIS_HOST,
