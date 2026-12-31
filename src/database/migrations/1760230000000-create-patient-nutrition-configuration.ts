@@ -27,7 +27,7 @@ export class CreatePatientNutritionConfig1760230000000 implements MigrationInter
 
         PRIMARY KEY (id),
 
-        UNIQUE KEY uq_patient_nutrition_config_patient_id (patient_id),
+        UNIQUE KEY REL_01fa29e2aa855bc1bdaf8f694f (patient_id),
 
         CONSTRAINT fk_patient_nutrition_config_patient
           FOREIGN KEY (patient_id)

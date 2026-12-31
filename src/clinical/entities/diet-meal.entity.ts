@@ -28,8 +28,6 @@ export class DietMeals {
     name: 'diet_id',
     nullable: false,
     unsigned: true,
-    precision: 10,
-    scale: 0,
   })
   dietId!: number;
 
@@ -61,8 +59,6 @@ export class DietMeals {
     name: 'calories',
     nullable: false,
     unsigned: true,
-    precision: 10,
-    scale: 0,
   })
   calories!: number;
 
@@ -78,16 +74,17 @@ export class DietMeals {
     name: 'display_order',
     nullable: false,
     unsigned: true,
-    precision: 5,
-    scale: 0,
     default: '0',
   })
   displayOrder!: number;
 
-  @ManyToOne(() => Diets, (diets) => diets.dietMeals)
+  @ManyToOne(() => Diets, (diets) => diets.dietMeals, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({
     name: 'diet_id',
     referencedColumnName: 'id',
+    foreignKeyConstraintName: 'FK_diet_meals_diet',
   })
   diet!: Diets;
 }

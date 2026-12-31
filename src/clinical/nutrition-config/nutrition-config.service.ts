@@ -15,7 +15,7 @@ export class NutritionConfigService {
     );
 
     const config = await repository.findOne({
-      where: { patientId },
+      where: { patient: { id: patientId } },
     });
 
     if (!config) {
@@ -43,7 +43,7 @@ export class NutritionConfigService {
     }
 
     const existing = await nutritionConfigRepository.findOne({
-      where: { patientId },
+      where: { patient: { id: patientId } },
     });
 
     if (existing) {
@@ -51,7 +51,7 @@ export class NutritionConfigService {
     }
 
     const config = nutritionConfigRepository.create({
-      patientId,
+      patient: { id: patientId },
     });
 
     return nutritionConfigRepository.save(config);
@@ -66,7 +66,7 @@ export class NutritionConfigService {
     );
 
     const config = await repository.findOne({
-      where: { patientId },
+      where: { patient: { id: patientId } },
     });
 
     if (!config) {

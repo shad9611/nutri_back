@@ -8,6 +8,7 @@
 import {
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
@@ -17,6 +18,7 @@ import { Patients } from '../../patients/patient.entity';
 import { MealHistoryChanges } from './meal-history-change.entity';
 
 @Entity('meal_history')
+@Index('IDX_meal_history_patient', ['patientId'])
 export class MealHistory {
   @PrimaryGeneratedColumn({
     type: 'int',
@@ -30,8 +32,6 @@ export class MealHistory {
     name: 'patient_id',
     nullable: false,
     unsigned: true,
-    precision: 10,
-    scale: 0,
   })
   patientId!: number;
 
@@ -63,8 +63,6 @@ export class MealHistory {
     name: 'calories',
     nullable: false,
     unsigned: true,
-    precision: 10,
-    scale: 0,
   })
   calories!: number;
 
@@ -77,6 +75,7 @@ export class MealHistory {
 
   @Column({
     type: 'datetime',
+    precision: 6,
     name: 'created_at',
     nullable: false,
     default: () => 'CURRENT_TIMESTAMP(6)',
@@ -85,23 +84,29 @@ export class MealHistory {
 
   @Column({
     type: 'datetime',
+    precision: 6,
     name: 'updated_at',
     nullable: false,
     default: () => 'CURRENT_TIMESTAMP(6)',
+    onUpdate: 'CURRENT_TIMESTAMP(6)',
   })
   updatedAt!: Date;
 
   @Column({
     type: 'datetime',
+    precision: 6,
     name: 'deleted_at',
     nullable: true,
   })
   deletedAt!: Date | null;
 
-  @ManyToOne(() => Patients, (patients) => patients.mealHistory)
+  @ManyToOne(() => Patients, (patients) => patients.mealHistory, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({
     name: 'patient_id',
     referencedColumnName: 'id',
+    foreignKeyConstraintName: 'FK_meal_history_patient',
   })
   patient!: Patients;
 

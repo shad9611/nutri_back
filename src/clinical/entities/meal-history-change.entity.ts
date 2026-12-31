@@ -28,8 +28,6 @@ export class MealHistoryChanges {
     name: 'meal_history_id',
     nullable: false,
     unsigned: true,
-    precision: 10,
-    scale: 0,
   })
   mealHistoryId!: number;
 
@@ -58,16 +56,20 @@ export class MealHistoryChanges {
 
   @Column({
     type: 'datetime',
+    precision: 6,
     name: 'created_at',
     nullable: false,
     default: () => 'CURRENT_TIMESTAMP(6)',
   })
   createdAt!: Date;
 
-  @ManyToOne(() => MealHistory, (mealHistory) => mealHistory.mealHistoryChanges)
+  @ManyToOne(() => MealHistory, (mealHistory) => mealHistory.mealHistoryChanges, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({
     name: 'meal_history_id',
     referencedColumnName: 'id',
+    foreignKeyConstraintName: 'FK_meal_history_changes_meal',
   })
   mealHistory!: MealHistory;
 }

@@ -26,7 +26,7 @@ export class CreateClinicalModules1760220000000 implements MigrationInterface {
     ) ENGINE=InnoDB`);
     await q.query(`CREATE TABLE meal_history_changes (
       id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, meal_history_id INT UNSIGNED NOT NULL,
-      reason VARCHAR(500) NOT NULL, description TEXT NOT NULL, modified_by VARCHAR(150) NULL, created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+      reason VARCHAR(500) NOT NULL, description TEXT NULL, modified_by VARCHAR(150) NULL, created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
       CONSTRAINT FK_meal_history_changes_meal FOREIGN KEY (meal_history_id) REFERENCES meal_history(id) ON DELETE CASCADE
     ) ENGINE=InnoDB`);
     await q.query(`CREATE TABLE progress_records (

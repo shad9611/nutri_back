@@ -8,6 +8,7 @@
 import {
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   OneToMany,
@@ -17,6 +18,7 @@ import { Patients } from '../../patients/patient.entity';
 import { DietMeals } from './diet-meal.entity';
 
 @Entity('diets')
+@Index('IDX_diets_patient_status', ['patientId', 'status'])
 export class Diets {
   @PrimaryGeneratedColumn({
     type: 'int',
@@ -30,8 +32,6 @@ export class Diets {
     name: 'patient_id',
     nullable: true,
     unsigned: true,
-    precision: 10,
-    scale: 0,
   })
   patientId!: number | null;
 
@@ -40,8 +40,6 @@ export class Diets {
     name: 'template_id',
     nullable: true,
     unsigned: true,
-    precision: 10,
-    scale: 0,
   })
   templateId!: number | null;
 
@@ -72,8 +70,6 @@ export class Diets {
     name: 'calories',
     nullable: false,
     unsigned: true,
-    precision: 10,
-    scale: 0,
   })
   calories!: number;
 
@@ -103,6 +99,7 @@ export class Diets {
 
   @Column({
     type: 'datetime',
+    precision: 6,
     name: 'created_at',
     nullable: false,
     default: () => 'CURRENT_TIMESTAMP(6)',
@@ -111,30 +108,39 @@ export class Diets {
 
   @Column({
     type: 'datetime',
+    precision: 6,
     name: 'updated_at',
     nullable: false,
     default: () => 'CURRENT_TIMESTAMP(6)',
+    onUpdate: 'CURRENT_TIMESTAMP(6)',
   })
   updatedAt!: Date;
 
   @Column({
     type: 'datetime',
+    precision: 6,
     name: 'deleted_at',
     nullable: true,
   })
   deletedAt!: Date | null;
 
-  @ManyToOne(() => Patients, (patients) => patients.diets)
+  @ManyToOne(() => Patients, (patients) => patients.diets, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({
     name: 'patient_id',
     referencedColumnName: 'id',
+    foreignKeyConstraintName: 'FK_diets_patient',
   })
   patient!: Patients;
 
-  @ManyToOne(() => Diets, (diets) => diets.derivedDiets)
+  @ManyToOne(() => Diets, (diets) => diets.derivedDiets, {
+    onDelete: 'SET NULL',
+  })
   @JoinColumn({
     name: 'template_id',
     referencedColumnName: 'id',
+    foreignKeyConstraintName: 'FK_diets_template',
   })
   template!: Diets;
 
