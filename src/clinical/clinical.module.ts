@@ -1,6 +1,19 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import {
+  NutritionSources,
+  FoodGroups,
+  Foods,
+  FoodVariants,
+  FoodGroupAssignments,
+  Nutrients,
+  FoodNutrientValues,
+  FoodPortions,
+  ExchangeSystems,
+  FoodExchanges,
+  FoodExchangeItems,
+} from './entities/nutrition-catalog.entity';
 import { Diets } from './entities/diet.entity';
 import { DietMeals } from './entities/diet-meal.entity';
 import { MealHistory } from './entities/meal-history.entity';
@@ -28,6 +41,17 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
 @Module({
   imports: [
     TypeOrmModule.forFeature([
+      NutritionSources,
+      FoodGroups,
+      Foods,
+      FoodVariants,
+      FoodGroupAssignments,
+      Nutrients,
+      FoodNutrientValues,
+      FoodPortions,
+      ExchangeSystems,
+      FoodExchanges,
+      FoodExchangeItems,
       Diets,
       DietMeals,
       MealHistory,
