@@ -153,7 +153,7 @@ export class Patients {
     name: 'deleted_at',
     nullable: true,
   })
-  deletedAt!: Date;
+  deletedAt!: Date | null;
 
   @OneToMany(() => Diets, (diets) => diets.patient)
   diets!: Diets[];
