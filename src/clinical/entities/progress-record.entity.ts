@@ -9,12 +9,14 @@ import { Patients } from '../../patients/patient.entity';
 import {
   Column,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
 @Entity('progress_records')
+@Index('IDX_progress_patient_date', ['patientId', 'recordDate'])
 export class ProgressRecords {
   @PrimaryGeneratedColumn({
     type: 'int',
@@ -28,8 +30,6 @@ export class ProgressRecords {
     name: 'patient_id',
     nullable: false,
     unsigned: true,
-    precision: 10,
-    scale: 0,
   })
   patientId!: number;
 
@@ -54,8 +54,6 @@ export class ProgressRecords {
     name: 'calories_consumed',
     nullable: true,
     unsigned: true,
-    precision: 10,
-    scale: 0,
   })
   caloriesConsumed!: number | null;
 
@@ -64,8 +62,6 @@ export class ProgressRecords {
     name: 'calories_target',
     nullable: true,
     unsigned: true,
-    precision: 10,
-    scale: 0,
   })
   caloriesTarget!: number | null;
 
@@ -74,8 +70,6 @@ export class ProgressRecords {
     name: 'satisfaction_level',
     nullable: true,
     unsigned: true,
-    precision: 3,
-    scale: 0,
   })
   satisfactionLevel!: number | null;
 
@@ -88,6 +82,7 @@ export class ProgressRecords {
 
   @Column({
     type: 'datetime',
+    precision: 6,
     name: 'created_at',
     nullable: false,
     default: () => 'CURRENT_TIMESTAMP(6)',
@@ -96,15 +91,19 @@ export class ProgressRecords {
 
   @Column({
     type: 'datetime',
+    precision: 6,
     name: 'deleted_at',
     nullable: true,
   })
   deletedAt!: Date | null;
 
-  @ManyToOne(() => Patients, (patients) => patients.progressRecords)
+  @ManyToOne(() => Patients, (patients) => patients.progressRecords, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({
     name: 'patient_id',
     referencedColumnName: 'id',
+    foreignKeyConstraintName: 'FK_progress_patient',
   })
   patient!: Patients;
 }
