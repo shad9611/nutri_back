@@ -8,6 +8,7 @@
 import {
   Column,
   Entity,
+  Index,
   OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
@@ -19,6 +20,9 @@ import { ProgressRecords } from '../clinical/entities/progress-record.entity';
 import { PatientNutritionConfig } from '../clinical/entities/patient-nutrition-config.entity';
 
 @Entity('patients')
+@Index('IDX_64e2031265399f5690b0beba6a', ['email'], { unique: true })
+@Index('IDX_patients_status_created_at', ['status', 'createdAt'])
+@Index('IDX_patients_name', ['name'])
 export class Patients {
   @PrimaryGeneratedColumn({
     type: 'int',
@@ -56,8 +60,6 @@ export class Patients {
     name: 'age',
     nullable: false,
     unsigned: true,
-    precision: 3,
-    scale: 0,
   })
   age!: number;
 
@@ -119,17 +121,16 @@ export class Patients {
   status!: 'active' | 'inactive';
 
   @Column({
-    type: 'tinyint',
+    type: 'boolean',
     name: 'active_diet_plan',
     nullable: false,
-    precision: 3,
-    scale: 0,
-    default: '0',
+    default: false,
   })
   activeDietPlan!: number;
 
   @Column({
     type: 'datetime',
+    precision: 6,
     name: 'created_at',
     nullable: false,
     default: () => 'CURRENT_TIMESTAMP(6)',
@@ -138,14 +139,17 @@ export class Patients {
 
   @Column({
     type: 'datetime',
+    precision: 6,
     name: 'updated_at',
     nullable: false,
     default: () => 'CURRENT_TIMESTAMP(6)',
+    onUpdate: 'CURRENT_TIMESTAMP(6)',
   })
   updatedAt!: Date;
 
   @Column({
     type: 'datetime',
+    precision: 6,
     name: 'deleted_at',
     nullable: true,
   })
