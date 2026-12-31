@@ -8,6 +8,7 @@ import { MealHistoryChanges } from './entities/meal-history-change.entity';
 import { ProgressRecords } from './entities/progress-record.entity';
 import { Patients } from '../patients/patient.entity';
 
+import { DietNutritionCalculatorService } from './services/diet-nutrition-calculator.service';
 import { DietsService } from './services/diets.service';
 import { DietMealsService } from './services/diet-meals.service';
 import { MealHistoryService } from './services/meal-history.service';
@@ -43,6 +44,7 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
     ProgressRecordController,
   ],
   providers: [
+    DietNutritionCalculatorService,
     DietsService,
     DietMealsService,
     MealHistoryService,
@@ -52,6 +54,7 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
     HtmlToPdfService,
   ],
   exports: [
+    DietNutritionCalculatorService,
     DietsService,
     DietMealsService,
     MealHistoryService,
