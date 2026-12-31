@@ -71,6 +71,46 @@ export class DietMealPlanningService {
             },
           })
         : [];
+      const values = variants.length
+        ? await manager.getRepository(FoodNutrientValues).find({
+            where: { foodVariantId: In(variants.map((variant) => variant.id)) },
+          })
+        : [];
+      const nutrients = values.length
+        ? await manager.getRepository(Nutrients).find({
+            where: {
+              id: In([...new Set(values.map((value) => value.nutrientId))]),
+            },
+          })
+        : [];
+      const nutrientById = new Map(
+        nutrients.map((nutrient) => [nutrient.id, nutrient]),
+      );
+      const compositionByVariant = new Map<
+        number,
+        {
+          sourceId: number;
+          nutrientCode: string;
+          nutrientUnit: string;
+          amount: string;
+          basisQuantity: string;
+          basisUnit: string;
+        }[]
+      >();
+      for (const value of values) {
+        const nutrient = nutrientById.get(value.nutrientId);
+        if (!nutrient) continue;
+        const group = compositionByVariant.get(value.foodVariantId) ?? [];
+        group.push({
+          sourceId: value.sourceId,
+          nutrientCode: nutrient.code,
+          nutrientUnit: nutrient.unit,
+          amount: value.amount,
+          basisQuantity: value.basisQuantity,
+          basisUnit: value.basisUnit,
+        });
+        compositionByVariant.set(value.foodVariantId, group);
+      }
       const variantById = new Map(
         variants.map((variant) => [variant.id, variant]),
       );
@@ -104,6 +144,13 @@ export class DietMealPlanningService {
               foodVariantName: variant?.name ?? '',
               foodGroups: [],
               nutrients: snapshotsByItem.get(item.id) ?? [],
+              composition: (
+                compositionByVariant.get(item.foodVariantId) ?? []
+              ).filter((value) =>
+                (snapshotsByItem.get(item.id) ?? []).some(
+                  (snapshot) => snapshot.sourceId === value.sourceId,
+                ),
+              ),
             };
           }),
         })),
