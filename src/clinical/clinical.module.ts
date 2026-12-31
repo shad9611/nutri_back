@@ -26,6 +26,7 @@ import { MealHistoryChanges } from './entities/meal-history-change.entity';
 import { ProgressRecords } from './entities/progress-record.entity';
 import { Patients } from '../patients/patient.entity';
 
+import { DietItemCalculationService } from './services/diet-item-calculation.service';
 import { DietMacroTargetService } from './services/diet-macro-target.service';
 import { NutritionCatalogReaderService } from './services/nutrition-catalog-reader.service';
 import { SmaeCatalogService } from './services/smae-catalog.service';
@@ -35,6 +36,7 @@ import { DietMealsService } from './services/diet-meals.service';
 import { MealHistoryService } from './services/meal-history.service';
 import { MealHistoryChangesService } from './services/meal-history-changes.service';
 
+import { NutritionCatalogController } from './controllers/nutrition-catalog.controller';
 import { ClinicalController } from './clinical.controller';
 import { ClinicalService } from './clinical.service';
 import { DietsController } from './controllers/diets.controller';
@@ -71,6 +73,7 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
     ]),
   ],
   controllers: [
+    NutritionCatalogController,
     DietsController,
     DietMealsController,
     MealHistoryController,
@@ -79,6 +82,7 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
     ProgressRecordController,
   ],
   providers: [
+    DietItemCalculationService,
     DietMacroTargetService,
     NutritionCatalogReaderService,
     SmaeCatalogService,
@@ -92,6 +96,7 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
     HtmlToPdfService,
   ],
   exports: [
+    DietItemCalculationService,
     DietMacroTargetService,
     NutritionCatalogReaderService,
     SmaeCatalogService,
