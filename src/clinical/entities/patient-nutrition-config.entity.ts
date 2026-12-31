@@ -110,6 +110,7 @@ export class PatientNutritionConfig {
   updatedAt!: Date;
 
   @OneToOne(() => Patients, (patient) => patient.nutritionConfig, {
+    nullable: false,
     onDelete: 'CASCADE',
     onUpdate: 'CASCADE',
   })
