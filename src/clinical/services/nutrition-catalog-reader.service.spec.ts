@@ -23,6 +23,7 @@ describe('NutritionCatalogReaderService', () => {
   const foods = {
     createQueryBuilder: jest.fn(() => builder),
     findOne: jest.fn(),
+    query: jest.fn(),
   };
   const groups = { findOne: jest.fn(), find: jest.fn() };
   const variants = { find: jest.fn() };
@@ -52,6 +53,37 @@ describe('NutritionCatalogReaderService', () => {
     await expect(
       service.listFoods({ page: 1, limit: 10, groupId: 99 }),
     ).rejects.toThrow(NotFoundException);
+  });
+
+  it('agrupa composición y porciones por variante', async () => {
+    foods.findOne.mockResolvedValue({ id: 1, name: 'Arroz' });
+    foods.query
+      .mockResolvedValueOnce([{ id: 3, name: 'Cereales' }])
+      .mockResolvedValueOnce([
+        { foodVariantId: 7, nutrientCode: 'energy_kcal', amount: '80' },
+      ]);
+    variants.find.mockResolvedValue([
+      { id: 7, name: 'Cocido' },
+      { id: 8, name: 'Crudo' },
+    ]);
+    portions.find.mockResolvedValue([{ id: 5, foodVariantId: 7 }]);
+    await expect(service.getFoodDetails(1)).resolves.toMatchObject({
+      id: 1,
+      groups: [{ id: 3, name: 'Cereales' }],
+      variants: [
+        {
+          id: 7,
+          nutrients: [{ nutrientCode: 'energy_kcal' }],
+          portions: [{ id: 5 }],
+        },
+        { id: 8, nutrients: [], portions: [] },
+      ],
+    });
+  });
+
+  it('rechaza detalles de alimentos inexistentes', async () => {
+    foods.findOne.mockResolvedValue(null);
+    await expect(service.getFoodDetails(99)).rejects.toThrow(NotFoundException);
   });
 
   it('devuelve porciones vacías cuando no hay variantes', async () => {
