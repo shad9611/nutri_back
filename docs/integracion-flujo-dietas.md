@@ -35,3 +35,11 @@ La rama de integración local parte de origin/integration/flujo-dietas-main, que
 ## Validación inicial
 
 La compilación del backend con pnpm run build terminó correctamente. No se ha validado una base de datos ni un flujo integrado.
+
+## Estado de la integración parcial
+
+Se incorporaron las entidades y migraciones nuevas del catálogo y la planificación, el lector paginado del catálogo, el adaptador SMAE configurable, los contratos de comidas y los cálculos de nutrientes y macronutrientes. El estado draft se añadió conservando active como valor predeterminado para los consumidores existentes.
+
+Los servicios nuevos están registrados como proveedores internos. Todavía no se ha integrado el controlador de planificación ni se han publicado rutas nuevas. El editor web permanece sin cambios. La integración completa requiere resolver las partes pendientes del flujo y validar los contratos entre repositorios.
+
+Se ejecutaron la compilación, las pruebas unitarias de los servicios y DTO nuevos, y ESLint sobre los archivos nuevos de producción. Las migraciones no se ejecutaron contra MySQL. Antes de desplegarlas se requiere una base de prueba representativa y un respaldo. No se han creado PR ni publicado ramas.
