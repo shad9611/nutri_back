@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -101,6 +102,73 @@ export class UsersService {
 
     if (!(await argon2.verify(user.passwordHash, currentPassword))) {
       throw new UnauthorizedException('La contraseña actual es incorrecta');
+    }
+
+    user.passwordHash = await argon2.hash(newPassword);
+
+    await this.usersRepository.save(user);
+  }
+
+  async updateProfile(
+    id: number,
+    data: {
+      name?: string;
+      phone?: string | null;
+      professionalLicense?: string | null;
+      specialty?: string | null;
+    },
+  ): Promise<User> {
+    const user = await this.findById(id);
+
+    if (data.name !== undefined) {
+      user.name = data.name.trim();
+    }
+
+    if (data.phone !== undefined) {
+      user.phone = data.phone?.trim() || null;
+    }
+
+    if (data.professionalLicense !== undefined) {
+      if (user.role === UserRole.CLIENT) {
+        throw new ForbiddenException(
+          'Los clientes no pueden registrar una cédula profesional',
+        );
+      }
+
+      const nextLicense = data.professionalLicense?.trim() || null;
+
+      if (nextLicense && nextLicense !== user.professionalLicense) {
+        const existingLicense =
+          await this.findByProfessionalLicense(nextLicense);
+
+        if (existingLicense && existingLicense.id !== user.id) {
+          throw new ConflictException(
+            'La cédula profesional ya está registrada',
+          );
+        }
+      }
+
+      user.professionalLicense = nextLicense;
+    }
+
+    if (data.specialty !== undefined) {
+      if (user.role === UserRole.CLIENT) {
+        throw new ForbiddenException(
+          'Los clientes no pueden registrar una especialidad',
+        );
+      }
+
+      user.specialty = data.specialty?.trim() || null;
+    }
+
+    return this.usersRepository.save(user);
+  }
+
+  async setPasswordByEmail(email: string, newPassword: string): Promise<void> {
+    const user = await this.findByEmail(email);
+
+    if (!user || !user.status) {
+      throw new NotFoundException('Usuario no encontrado');
     }
 
     user.passwordHash = await argon2.hash(newPassword);

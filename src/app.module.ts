@@ -15,6 +15,7 @@ import { AuthModule } from './auth/auth.module';
 import { NutritionConfigModule } from './clinical/nutrition-config/nutrition-config.module';
 import { DatabaseModule } from './database/transaction/transaction-module';
 import { StorageModule } from './storage/storage.module';
+import { MailModule } from './mail/mail.module';
 
 @Module({
   imports: [
@@ -73,6 +74,7 @@ import { StorageModule } from './storage/storage.module';
           }),
         ]),
     RedisModule,
+    MailModule,
     ...(process.env.NODE_ENV === 'test' ? [] : [PatientsModule]),
     ...(process.env.NODE_ENV === 'test' ? [] : [ClinicalModule]),
     ...(process.env.NODE_ENV === 'test' ? [] : [NutritionConfigModule]),

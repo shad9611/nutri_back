@@ -63,6 +63,20 @@ export class User {
   professionalLicenseStatus!: ProfessionalLicenseStatus | null;
 
   @Column({
+    type: 'varchar',
+    length: 30,
+    nullable: true,
+  })
+  phone!: string | null;
+
+  @Column({
+    type: 'varchar',
+    length: 120,
+    nullable: true,
+  })
+  specialty!: string | null;
+
+  @Column({
     name: 'avatar_key',
     type: 'varchar',
     length: 500,

@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 
@@ -7,6 +8,8 @@ import { User } from '../users/user.entity';
 import { UserRole } from '../users/user.enums';
 import { UsersService } from '../users/users.service';
 import { StorageService } from '../storage/storage.service';
+import { RedisService } from '../redis/redis.service';
+import { MailService } from '../mail/mail.service';
 
 describe('AuthService.register', () => {
   const createdUser = {
@@ -33,6 +36,19 @@ describe('AuthService.register', () => {
     getSignedUrl: jest.fn(),
   };
 
+  const redisService = {
+    getClient: jest.fn(),
+  };
+
+  const configService = {
+    get: jest.fn().mockReturnValue('test'),
+  };
+
+  const mailService = {
+    isEnabled: jest.fn().mockReturnValue(false),
+    sendPasswordResetCode: jest.fn(),
+  };
+
   let authService: AuthService;
 
   beforeEach(() => {
@@ -45,6 +61,9 @@ describe('AuthService.register', () => {
       usersService as unknown as UsersService,
       jwtService as unknown as JwtService,
       storageService as unknown as StorageService,
+      redisService as unknown as RedisService,
+      configService as unknown as ConfigService,
+      mailService as unknown as MailService,
     );
   });
 

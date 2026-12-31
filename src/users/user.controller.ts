@@ -23,6 +23,7 @@ import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { StorageService } from 'src/storage/storage.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -52,11 +53,28 @@ export class UsersController {
       role: user.role,
       professionalLicense: user.professionalLicense,
       professionalLicenseStatus: user.professionalLicenseStatus,
+      phone: user.phone,
+      specialty: user.specialty,
       status: user.status,
       avatarUrl: user.avatarKey
         ? await this.storageService.getSignedUrl(user.avatarKey)
         : null,
     };
+  }
+
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async updateProfile(
+    @Req() req: AuthenticatedRequest,
+    @Body() updateProfileDto: UpdateProfileDto,
+  ) {
+    const user = await this.usersService.updateProfile(
+      req.user.id,
+      updateProfileDto,
+    );
+
+    return this.toResponse(user);
   }
 
   @Post('me/avatar')
