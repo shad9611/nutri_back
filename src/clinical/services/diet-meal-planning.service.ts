@@ -91,6 +91,9 @@ export class DietMealPlanningService {
         ...diet,
         meals: meals.map((meal) => ({
           ...meal,
+          legacyFoods:
+            meal.legacyFoods ??
+            (itemsByMeal.has(meal.id) ? null : meal.foods || null),
           items: (itemsByMeal.get(meal.id) ?? []).map((item) => {
             const variant = variantById.get(item.foodVariantId);
             return {
@@ -190,6 +193,7 @@ export class DietMealPlanningService {
             mealTime: meal.mealTime,
             displayOrder: meal.displayOrder ?? index,
             notes: meal.notes ?? null,
+            legacyFoods: meal.legacyFoods ?? null,
             foods: [
               meal.legacyFoods,
               ...items.map((item) => {

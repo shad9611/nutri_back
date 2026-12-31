@@ -54,6 +54,9 @@ export class DietMeals {
   })
   foods!: string;
 
+  @Column({ name: 'legacy_foods', type: 'text', nullable: true })
+  legacyFoods!: string | null;
+
   @Column({
     type: 'int',
     name: 'calories',
