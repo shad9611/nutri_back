@@ -11,6 +11,13 @@ services:
     image: ${NUTRITRACK_IMAGE:-ghcr.io/shad9611/nutri_back:latest}
     restart: unless-stopped
     init: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SYS_CHROOT
+    security_opt:
+      - no-new-privileges:true
+      - seccomp:./seccomp/chromium.json
     logging: *default-logging
     environment:
       NODE_ENV: production

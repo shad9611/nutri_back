@@ -4,7 +4,6 @@ import {
   JoinColumn,
   OneToOne,
   PrimaryGeneratedColumn,
-  RelationId,
 } from 'typeorm';
 
 import { Patients } from '../../patients/patient.entity';
@@ -18,7 +17,12 @@ export class PatientNutritionConfig {
   })
   id!: number;
 
-  @RelationId((config: PatientNutritionConfig) => config.patient)
+  @Column({
+    type: 'int',
+    name: 'patient_id',
+    nullable: false,
+    unsigned: true,
+  })
   patientId!: number;
 
   @Column({
@@ -92,18 +96,18 @@ export class PatientNutritionConfig {
 
   @Column({
     type: 'datetime',
-    precision: 6,
     name: 'created_at',
     nullable: false,
+    precision: 6,
     default: () => 'CURRENT_TIMESTAMP(6)',
   })
   createdAt!: Date;
 
   @Column({
     type: 'datetime',
-    precision: 6,
     name: 'updated_at',
     nullable: false,
+    precision: 6,
     default: () => 'CURRENT_TIMESTAMP(6)',
     onUpdate: 'CURRENT_TIMESTAMP(6)',
   })
@@ -117,7 +121,6 @@ export class PatientNutritionConfig {
   @JoinColumn({
     name: 'patient_id',
     referencedColumnName: 'id',
-    foreignKeyConstraintName: 'fk_patient_nutrition_config_patient',
   })
   patient!: Patients;
 }
