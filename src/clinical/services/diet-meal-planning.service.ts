@@ -34,10 +34,85 @@ export class DietMealPlanningService {
     private readonly calculation: DietItemCalculationService,
   ) {}
 
+  async getEditor(dietId: number) {
+    return this.dataSource.transaction(async (manager) => {
+      const diet = await manager.getRepository(Diets).findOne({
+        where: { id: dietId, deletedAt: IsNull() },
+      });
+      if (!diet) throw new NotFoundException('Plan alimenticio no encontrado.');
+      const meals = await manager.getRepository(DietMeals).find({
+        where: { dietId },
+        order: { displayOrder: 'ASC', id: 'ASC' },
+      });
+      const items = meals.length
+        ? await manager.getRepository(DietMealItems).find({
+            where: { dietMealId: In(meals.map((meal) => meal.id)) },
+            order: { sortOrder: 'ASC', id: 'ASC' },
+          })
+        : [];
+      const [snapshots, variants] = await Promise.all([
+        items.length
+          ? manager.getRepository(DietItemNutrientSnapshots).find({
+              where: { dietMealItemId: In(items.map((item) => item.id)) },
+            })
+          : Promise.resolve([]),
+        items.length
+          ? manager.getRepository(FoodVariants).find({
+              where: {
+                id: In([...new Set(items.map((item) => item.foodVariantId))]),
+              },
+            })
+          : Promise.resolve([]),
+      ]);
+      const foods = variants.length
+        ? await manager.getRepository(Foods).find({
+            where: {
+              id: In([...new Set(variants.map((variant) => variant.foodId))]),
+            },
+          })
+        : [];
+      const variantById = new Map(
+        variants.map((variant) => [variant.id, variant]),
+      );
+      const foodById = new Map(foods.map((food) => [food.id, food]));
+      const snapshotsByItem = new Map<number, typeof snapshots>();
+      const itemsByMeal = new Map<number, typeof items>();
+      for (const snapshot of snapshots) {
+        const group = snapshotsByItem.get(snapshot.dietMealItemId) ?? [];
+        group.push(snapshot);
+        snapshotsByItem.set(snapshot.dietMealItemId, group);
+      }
+      for (const item of items) {
+        const group = itemsByMeal.get(item.dietMealId) ?? [];
+        group.push(item);
+        itemsByMeal.set(item.dietMealId, group);
+      }
+      return {
+        ...diet,
+        meals: meals.map((meal) => ({
+          ...meal,
+          items: (itemsByMeal.get(meal.id) ?? []).map((item) => {
+            const variant = variantById.get(item.foodVariantId);
+            return {
+              ...item,
+              foodName: variant
+                ? (foodById.get(variant.foodId)?.name ?? variant.name)
+                : 'Alimento no disponible',
+              foodVariantName: variant?.name ?? '',
+              foodGroups: [],
+              nutrients: snapshotsByItem.get(item.id) ?? [],
+            };
+          }),
+        })),
+      };
+    });
+  }
+
   async replaceMeals(dietId: number, dto: ReplaceDietMealsDto) {
     return this.dataSource.transaction(async (manager) => {
       const diet = await manager.getRepository(Diets).findOne({
         where: { id: dietId, deletedAt: IsNull() },
+        lock: { mode: 'pessimistic_write' },
       });
       if (!diet) throw new NotFoundException('Plan alimenticio no encontrado.');
 

@@ -75,6 +75,37 @@ describe('DietMealPlanningService', () => {
     expect(get(DietMealItems).delete).not.toHaveBeenCalled();
   });
 
+  it('reconstruye el editor con los valores guardados', async () => {
+    const { service, get } = setup();
+    get(Diets).findOne.mockResolvedValue({ id: 1, name: 'Plan' });
+    get(DietMeals).find.mockResolvedValue([{ id: 2, name: 'Desayuno' }]);
+    get(DietMealItems).find.mockResolvedValue([
+      { id: 5, dietMealId: 2, foodVariantId: 4 },
+    ]);
+    get(DietItemNutrientSnapshots).find.mockResolvedValue([
+      { dietMealItemId: 5, sourceId: 2, amount: '120' },
+    ]);
+    get(FoodVariants).find.mockResolvedValue([
+      { id: 4, foodId: 3, name: 'Cocido' },
+    ]);
+    get(Foods).find.mockResolvedValue([{ id: 3, name: 'Arroz' }]);
+    await expect(service.getEditor(1)).resolves.toMatchObject({
+      id: 1,
+      meals: [
+        {
+          id: 2,
+          items: [
+            {
+              foodName: 'Arroz',
+              foodVariantName: 'Cocido',
+              nutrients: [{ sourceId: 2, amount: '120' }],
+            },
+          ],
+        },
+      ],
+    });
+  });
+
   it('guarda comidas y composición calculada dentro de la transacción', async () => {
     const { service, get, transaction } = setup();
     get(Diets).findOne.mockResolvedValue({ id: 1 });

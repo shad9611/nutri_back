@@ -10,6 +10,19 @@ import {
   FoodVariants,
 } from '../entities/nutrition-catalog.entity';
 
+interface CatalogNutrientRow {
+  foodVariantId: number;
+  nutrientId: number;
+  nutrientCode: string;
+  nutrientUnit: string;
+  amount: string;
+  basisQuantity: string;
+  basisUnit: string;
+  sourceId: number;
+  sourceCode: string;
+  sourceName: string;
+}
+
 @Injectable()
 export class NutritionCatalogReaderService {
   constructor(
@@ -62,19 +75,19 @@ export class NutritionCatalogReaderService {
     if (!food) throw new NotFoundException('Alimento no encontrado.');
 
     const [groups, variants, nutrients] = await Promise.all([
-      this.foods.query(
+      this.foods.query<{ id: number; code: string; name: string }[]>(
         `SELECT food_group.id, food_group.code, food_group.name
          FROM food_group_assignments assignment
          INNER JOIN food_groups food_group ON food_group.id = assignment.food_group_id
          WHERE assignment.food_id = ? AND food_group.is_active = 1
          ORDER BY food_group.sort_order, food_group.id`,
         [foodId],
-      ) as Promise<{ id: number; code: string; name: string }[]>,
+      ),
       this.variants.find({
         where: { foodId, isActive: true },
         order: { name: 'ASC', id: 'ASC' },
       }),
-      this.foods.query(
+      this.foods.query<CatalogNutrientRow[]>(
         `SELECT variant.id AS foodVariantId, nutrient.id AS nutrientId,
                 nutrient.code AS nutrientCode, nutrient.unit AS nutrientUnit,
                 value.amount AS amount, value.basis_quantity AS basisQuantity,
@@ -87,20 +100,7 @@ export class NutritionCatalogReaderService {
          WHERE variant.food_id = ? AND variant.is_active = 1
          ORDER BY variant.id, nutrient.code, source.id`,
         [foodId],
-      ) as Promise<
-        {
-          foodVariantId: number;
-          nutrientId: number;
-          nutrientCode: string;
-          nutrientUnit: string;
-          amount: string;
-          basisQuantity: string;
-          basisUnit: string;
-          sourceId: number;
-          sourceCode: string;
-          sourceName: string;
-        }[]
-      >,
+      ),
     ]);
     const variantIds = variants.map((variant) => variant.id);
     const portions = variantIds.length
