@@ -1,129 +1,169 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# NutriTrack API (`nutri_back`)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST del sistema de gestión y seguimiento nutricional **NutriTrack**, construida con **NestJS 11**, **TypeScript**, **TypeORM**, **MySQL**, **Redis**, **SeaweedFS (S3)** y **Puppeteer/Chromium** para la generación de reportes PDF.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## Arquitectura y módulos
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Todos los endpoints se exponen bajo el prefijo global versionado **`/api/v1`** (por ejemplo, `http://localhost:3001/api/v1`), con validación estricta de DTOs (`whitelist`, `forbidNonWhitelisted`, `transform`), cabeceras de seguridad con `helmet`, rate limiting (`@nestjs/throttler`), transformación uniforme de respuestas y manejo global de excepciones.
 
-## Project setup
-
-```bash
-$ yarn install
+```text
+src/
+├── auth/        # Autenticación JWT, registro, inicio de sesión y recuperación
+├── users/       # Perfil de usuario, cambio de contraseña, eliminación lógica y avatares
+├── patients/    # Gestión de pacientes
+├── clinical/    # Configuración nutricional, dietas, planes y lógica clínica
+├── storage/     # Cliente S3 compatible con SeaweedFS (URLs firmadas de corta duración)
+├── redis/       # Integración con Redis (ioredis)
+├── database/    # DataSource de TypeORM y migraciones
+├── config/      # Configuración tipada desde variables de entorno
+└── common/      # Filtros, interceptores y servicio HTML→PDF (Puppeteer/Chromium)
 ```
 
-## Compile and run the project
+---
+
+## Requisitos previos
+
+- **Node.js** `22.x`
+- **MySQL** `8.4` (o compatible)
+- **Redis** `7.x`
+- **SeaweedFS** (endpoint S3 en el puerto `8333`) — opcional si usas `STORAGE_ENABLED=false`
+- **Chromium** (para generación de PDF en local o dentro del contenedor Docker)
+
+---
+
+## Variables de entorno
+
+Copia `.env.example` a `.env` y ajusta los valores:
 
 ```bash
-# development
-$ yarn run start
-
-# watch mode
-$ yarn run start:dev
-
-# production mode
-$ yarn run start:prod
+cp .env.example .env
 ```
 
-## Run tests
+| Variable | Requerida | Ejemplo / Default | Descripción |
+| --- | :---: | --- | --- |
+| `NODE_ENV` | Sí | `development` / `production` | Entorno de ejecución |
+| `PORT` | No | `3001` | Puerto HTTP de la API |
+| `MYSQL_HOST` | Sí | `localhost` / `mysql` | Host de MySQL (`mysql` dentro de Docker Compose) |
+| `MYSQL_PORT` | No | `3306` | Puerto de MySQL |
+| `MYSQL_USER` | Sí | `root` | Usuario de base de datos |
+| `MYSQL_PASSWORD` | Sí | — | Contraseña de base de datos |
+| `MYSQL_DATABASE` | Sí | `nutritrack` | Nombre de la base de datos |
+| `REDIS_HOST` | Sí | `localhost` / `redis` | Host de Redis (`redis` dentro de Docker Compose) |
+| `REDIS_PORT` | No | `6379` | Puerto de Redis |
+| `REDIS_PASSWORD` | Condicional | — | Contraseña de Redis (requerida si el servidor exige auth) |
+| `JWT_SECRET` | Sí | — | Secreto para firmar tokens JWT |
+| `CORS_ORIGINS` | No | `http://localhost:3000` | Orígenes permitidos separados por comas (si se omite, CORS queda deshabilitado) |
+| `THROTTLE_TTL` | No | `60000` | Ventana de rate limiting en ms |
+| `THROTTLE_LIMIT` | No | `100` | Máximo de peticiones por ventana |
+| `STORAGE_ENABLED` | No | `true` | Habilita o deshabilita el almacenamiento S3/SeaweedFS |
+| `STORAGE_ENDPOINT` | Si `STORAGE_ENABLED=true` | `http://localhost:8333` | URL del endpoint S3 (`http://seaweedfs:8333` dentro de Docker) |
+| `STORAGE_ACCESS_KEY` | Si `STORAGE_ENABLED=true` | — | Access key de SeaweedFS |
+| `STORAGE_SECRET_KEY` | Si `STORAGE_ENABLED=true` | — | Secret key de SeaweedFS |
+| `STORAGE_BUCKET` | Si `STORAGE_ENABLED=true` | `nutri-track` | Nombre del bucket (se crea automáticamente al iniciar si no existe) |
+| `STORAGE_REGION` | No | `us-east-1` | Región S3 |
+| `PUPPETEER_EXECUTABLE_PATH` | En Docker/Linux | `/usr/bin/chromium` | Ruta del binario de Chromium del sistema |
+
+> **Modo sin almacenamiento (`STORAGE_ENABLED=false`):** útil para pruebas o despliegues sin SeaweedFS. En ese modo la API no intenta conectarse al iniciar, no genera URLs firmadas de avatar y la subida de avatares responde `503 Service Unavailable`.
+
+---
+
+## Desarrollo local
+
+1. **Instalar dependencias:**
+   ```bash
+   npm ci
+   ```
+   *(El repositorio usa `node:22-bookworm-slim` y `package-lock.json` en `main`.)*
+
+2. **Levantar servicios base** (MySQL, Redis y SeaweedFS si `STORAGE_ENABLED=true`) y configurar `.env` apuntando a `localhost`.
+
+3. **Ejecutar migraciones:**
+   ```bash
+   npm run migration:run
+   ```
+
+4. **Iniciar en modo desarrollo (watch):**
+   ```bash
+   npm run start:dev
+   ```
+
+### Scripts disponibles
+
+| Comando | Descripción |
+| --- | --- |
+| `npm run start:dev` | Inicia la API con recarga en caliente |
+| `npm run start:debug` | Inicia con inspector de depuración |
+| `npm run build` | Compila TypeScript en `dist/` |
+| `npm run start:prod` | Ejecuta el build compilado (`node dist/main`) |
+| `npm run lint` | Ejecuta ESLint con corrección automática |
+| `npm run format` | Formatea `src/` y `test/` con Prettier |
+| `npm test` | Ejecuta pruebas unitarias con Jest |
+| `npm run test:e2e` | Ejecuta pruebas end-to-end |
+| `npm run test:cov` | Ejecuta pruebas con reporte de cobertura |
+| `npm run migration:generate` | Genera una nueva migración TypeORM |
+| `npm run migration:run` | Aplica migraciones en desarrollo |
+| `npm run migration:revert` | Revierte la última migración en desarrollo |
+| `npm run migration:run:prod` | Aplica migraciones desde `dist/` |
+| `npm run migration:revert:prod` | Revierte la última migración desde `dist/` |
+
+---
+
+## Perfil, contraseña y almacenamiento de avatares
+
+Con `STORAGE_ENABLED=true`, SeaweedFS debe estar disponible antes de iniciar la API. Al arrancar, el servicio verifica el bucket configurado y lo crea si aún no existe.
+
+Endpoints autenticados (`Authorization: Bearer <token>`):
+
+- `POST /api/v1/users/me/avatar` — `multipart/form-data` con campo `avatar` (JPG, PNG o WEBP, máximo 5 MB).
+- `PATCH /api/v1/users/me/password` — JSON con `currentPassword` y `newPassword` (mínimo 6 caracteres).
+- `DELETE /api/v1/users/me` — JSON con `currentPassword`; realiza eliminación lógica de la cuenta y borra su avatar del almacenamiento.
+- `GET /api/v1/users/:id` — devuelve `avatarUrl`, una URL firmada de corta duración.
+
+> Asegúrate de aplicar las migraciones antes de usar estos endpoints (en particular `AddAvatarKeyToUsers`).
+
+---
+
+## Producción con Docker
+
+El proyecto incluye un `Dockerfile` multi-stage basado en `node:22-bookworm-slim` que:
+
+1. Compila la aplicación con `npm run build`.
+2. Instala únicamente dependencias de producción (`npm ci --omit=dev`).
+3. Instala Chromium del sistema (`PUPPETEER_SKIP_DOWNLOAD=true`, `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium`) y fuentes básicas.
+4. Ejecuta el proceso como usuario no privilegiado **`node`** en el puerto `3001`.
+
+### Build local de la imagen
 
 ```bash
-# unit tests
-$ yarn run test
-
-# e2e tests
-$ yarn run test:e2e
-
-# test coverage
-$ yarn run test:cov
+docker build -t nutritrack-api:latest .
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### Migraciones en producción
 
 ```bash
-$ yarn install -g @nestjs/mau
-$ mau deploy
+docker run --rm --env-file .env nutritrack-api:latest npm run migration:run:prod
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+### Sandbox de Chromium en Docker
 
-## Resources
+Para ejecutar Puppeteer + Chromium en producción **sin `--no-sandbox`**, **sin `seccomp=unconfined`** y **sin `CAP_SYS_ADMIN`**, la configuración endurecida de despliegue (en la rama `feat/nutritrack-compose-deployment` junto con `deploy/compose.yaml` y `deploy/seccomp/chromium.json`) utiliza el sandbox basado en **User Namespaces** (`--disable-setuid-sandbox`) con:
 
-Check out a few resources that may come in handy when working with NestJS:
+```yaml
+cap_drop:
+  - ALL
+cap_add:
+  - SYS_CHROOT
+security_opt:
+  - no-new-privileges:true
+  - seccomp:./seccomp/chromium.json
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+El perfil `seccomp` parte del perfil predeterminado de Moby y añade únicamente cuatro excepciones exactas con máscara `0x7e020000` (`SCMP_CMP_MASKED_EQ`) para `clone`/`unshare` (`CLONE_NEWUSER`, `CLONE_NEWPID` y `CLONE_NEWUSER | CLONE_NEWPID | CLONE_NEWNET`). `CAP_SYS_CHROOT` es la única capacidad retenida (requerida por el `chroot` interno de Chromium).
 
-## Support
+---
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## Licencia
 
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
-# nutri_back
-
-## Perfil, contraseña y almacenamiento de imágenes
-
-La API almacena los avatares en el endpoint S3 de SeaweedFS. Configura
-`STORAGE_ENABLED`, `STORAGE_ENDPOINT`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`,
-`STORAGE_BUCKET` y `STORAGE_REGION` en el entorno de la API. Si API y SeaweedFS
-están en la misma red de Docker, usa el nombre del servicio de SeaweedFS como
-host (por ejemplo, `http://seaweedfs:8333`); si ejecutas la API fuera de Docker,
-usa el puerto publicado en el host (por ejemplo, `http://localhost:8333`).
-Para ejecutar la API sin un servicio de almacenamiento (por ejemplo, en Railway
-para pruebas), configura `STORAGE_ENABLED=false`. En ese modo no se intenta
-conectar al iniciar, no se generan URLs de avatar y la carga de avatares responde
-con `503 Service Unavailable`. Por defecto, el almacenamiento está habilitado.
-Al iniciar, la API comprueba el bucket y lo crea si SeaweedFS indica que aún no
-existe. Con `STORAGE_ENABLED=true`, SeaweedFS debe estar disponible antes de
-iniciar la API.
-
-Endpoints autenticados (requieren `Authorization: Bearer <token>`):
-
-- `POST /api/v1/users/me/avatar`: multipart/form-data con el campo `avatar`;
-  acepta JPG, PNG o WEBP hasta 5 MB.
-- `PATCH /api/v1/users/me/password`: JSON con `currentPassword` y
-  `newPassword` (mínimo 6 caracteres).
-- `DELETE /api/v1/users/me`: JSON con `currentPassword`; elimina la cuenta
-  lógicamente y borra su avatar del almacenamiento.
-
-El endpoint de avatar y `GET /api/v1/users/:id` devuelven `avatarUrl`, una URL
-firmada de corta duración. Aplica las migraciones de la base de datos antes de
-usar los endpoints; en particular, la migración `AddAvatarKeyToUsers` añade la
-columna que relaciona al usuario con el objeto de SeaweedFS.
+Uso privado (`UNLICENSED`).
