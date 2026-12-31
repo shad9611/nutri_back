@@ -59,3 +59,9 @@ Se ejecutaron pruebas unitarias y HTTP de catálogo y planificación. Las prueba
 Se intentó ejecutar las migraciones en un MySQL temporal. La conexión del cliente falló durante el establecimiento de la sesión, por lo que las migraciones y la persistencia con MySQL siguen sin validarse. El contenedor temporal se detuvo.
 
 La transacción cubre la sustitución de comidas. La creación o edición de los datos generales y la sustitución de comidas siguen siendo dos peticiones desde la web. Si falla la segunda, la interfaz informa del guardado parcial. La validación de permisos del flujo completo sigue pendiente. No se ha desplegado ni publicado esta iteración.
+
+## Validación posterior con MySQL de pruebas
+
+Se ejecutó `test/run-diet-planning-mysql.ts` en un contenedor temporal conectado a la base `nutritrack_test`. La base estaba vacía antes de la prueba. Se aplicaron 13 migraciones y se verificaron guardado, recuperación, cálculo nutricional y conservación del plan ante una sustitución inválida.
+
+La base conserva el esquema y los registros de prueba creados durante la validación. El ejecutor exige una base vacía para cada ejecución. No se verificaron los permisos del flujo ni se desplegaron cambios en producción.

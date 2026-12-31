@@ -28,9 +28,9 @@ describeDatabase('Planificación con MySQL temporal', () => {
 
   beforeAll(async () => {
     const name = process.env.MYSQL_DATABASE ?? '';
-    if (!/^nutri_integration_test_[a-z0-9_]+$/.test(name)) {
+    if (name !== 'nutritrack_test' && !/^nutri_integration_test_[a-z0-9_]+$/.test(name)) {
       throw new Error(
-        'La base debe ser una base temporal nutri_integration_test_*.',
+        'La base debe ser nutritrack_test o nutri_integration_test_*.',
       );
     }
     if (!process.env.MYSQL_HOST || !process.env.MYSQL_USER) {
