@@ -50,6 +50,7 @@ cp .env.example .env
 | `MYSQL_USER` | Sí | `root` | Usuario de base de datos |
 | `MYSQL_PASSWORD` | Sí | — | Contraseña de base de datos |
 | `MYSQL_DATABASE` | Sí | `nutritrack` | Nombre de la base de datos |
+| `MYSQL_SERVER_PUBLIC_KEY_PATH` | No (requerida en Compose) | `/run/secrets/mysql_server_public_key` | Ruta de la clave pública RSA fijada para `caching_sha2_password` |
 | `REDIS_HOST` | Sí | `localhost` / `redis` | Host de Redis (`redis` dentro de Docker Compose) |
 | `REDIS_PORT` | No | `6379` | Puerto de Redis |
 | `REDIS_PASSWORD` | Condicional | — | Contraseña de Redis (requerida si el servidor exige auth) |
@@ -140,11 +141,30 @@ El proyecto incluye un `Dockerfile` multi-stage basado en `node:22-bookworm-slim
 docker build -t nutritrack-api:latest .
 ```
 
-### Migraciones en producción
+### Clave pública MySQL y migraciones en producción
+
+MySQL 8.4 utiliza `caching_sha2_password`. Para evitar la recuperación dinámica de la clave RSA, el driver `mysql2` recibe la clave pública del servidor mediante `serverPublicKey`. No se habilita `allowPublicKeyRetrieval`.
+
+Antes de levantar la API por primera vez, copia únicamente la clave **pública** generada por la instancia MySQL activa. Desde la raíz del repositorio:
 
 ```bash
-docker run --rm --env-file .env nutritrack-api:latest npm run migration:run:prod
+mkdir -p deploy/secrets
+chmod 700 deploy/secrets
+docker compose -f deploy/compose.yaml exec -T mysql cat /var/lib/mysql/public_key.pem > deploy/secrets/mysql_server_public_key.pem
+chmod 644 deploy/secrets/mysql_server_public_key.pem
 ```
+
+No copies `private_key.pem` ni incluyas la clave pública de una instancia distinta. El archivo queda excluido de Git y Compose lo monta como secreto de solo lectura en la API y en el servicio de migraciones.
+
+El servicio `migration` espera a que MySQL esté saludable y ejecuta `migration:run`. La API espera a que ese servicio termine correctamente:
+
+```bash
+docker compose -f deploy/compose.yaml config --quiet
+docker compose -f deploy/compose.yaml up -d mysql redis seaweedfs
+docker compose -f deploy/compose.yaml up -d api
+```
+
+La segunda orden de `up` ejecuta las migraciones antes de iniciar la API. Para inspeccionar el estado sin modificar el esquema, ejecuta `migration:show` en el servicio `migration`.
 
 ### Sandbox de Chromium en Docker
 
