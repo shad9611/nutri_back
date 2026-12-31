@@ -43,3 +43,19 @@ Se incorporaron las entidades y migraciones nuevas del catálogo y la planificac
 Los servicios nuevos están registrados como proveedores internos. Todavía no se ha integrado el controlador de planificación ni se han publicado rutas nuevas. El editor web permanece sin cambios. La integración completa requiere resolver las partes pendientes del flujo y validar los contratos entre repositorios.
 
 Se ejecutaron la compilación, las pruebas unitarias de los servicios y DTO nuevos, y ESLint sobre los archivos nuevos de producción. Las migraciones no se ejecutaron contra MySQL. Antes de desplegarlas se requiere una base de prueba representativa y un respaldo. No se han creado PR ni publicado ramas.
+
+## Contratos implementados en la iteración posterior
+
+- `GET /api/v1/food-groups`, `GET /api/v1/foods`, `GET /api/v1/foods/:id` y `GET /api/v1/foods/:id/portions`.
+- `GET /api/v1/diets/:id/editor` reconstruye comidas, alimentos y composición disponible.
+- `PUT /api/v1/diets/:id/meals` reemplaza las comidas y sus nutrientes dentro de una transacción.
+- La creación de dietas acepta el estado `draft`. La migración 1794000000005 conserva por separado los alimentos históricos escritos como texto.
+- El editor web consume estos contratos y puede mostrar una vista previa al reabrir un plan.
+
+## Validación y límites
+
+Se ejecutaron pruebas unitarias y HTTP de catálogo y planificación. Las pruebas HTTP incluyen el servicio real con repositorios en memoria. La compilación del backend y la comprobación TypeScript del frontend finalizaron correctamente.
+
+Se intentó ejecutar las migraciones en un MySQL temporal. La conexión del cliente falló durante el establecimiento de la sesión, por lo que las migraciones y la persistencia con MySQL siguen sin validarse. El contenedor temporal se detuvo.
+
+La transacción cubre la sustitución de comidas. La creación o edición de los datos generales y la sustitución de comidas siguen siendo dos peticiones desde la web. Si falla la segunda, la interfaz informa del guardado parcial. La validación de permisos del flujo completo sigue pendiente. No se ha desplegado ni publicado esta iteración.
