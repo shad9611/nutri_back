@@ -1,6 +1,9 @@
 import 'reflect-metadata';
-import { DataSource } from 'typeorm';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DataSource } from 'typeorm';
+
+const serverPublicKeyPath = process.env.MYSQL_SERVER_PUBLIC_KEY_PATH;
 
 export default new DataSource({
   type: 'mysql',
@@ -12,4 +15,7 @@ export default new DataSource({
   entities: [join(__dirname, '..', '**', '*.entity{.ts,.js}')],
   migrations: [join(__dirname, 'migrations', '*{.ts,.js}')],
   synchronize: false,
+  extra: serverPublicKeyPath
+    ? { serverPublicKey: readFileSync(serverPublicKeyPath, 'utf8') }
+    : undefined,
 });
