@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { DataSource, In } from 'typeorm';
 import { CreateManualFoodDto } from '../dto/create-manual-food.dto';
 import {
@@ -49,12 +53,14 @@ export class ManualFoodService {
 
   create(dto: CreateManualFoodDto) {
     return this.dataSource.transaction(async (manager) => {
-      if (dto.groupId !== undefined) {
-        const group = await manager.getRepository(FoodGroups).findOne({
-          where: { id: dto.groupId, isActive: true },
-        });
-        if (!group)
-          throw new NotFoundException('Grupo de alimentos no encontrado.');
+      const groups = manager.getRepository(FoodGroups);
+      const group = await groups.findOne({
+        where: { id: dto.groupId, isActive: true },
+      });
+      if (!group)
+        throw new NotFoundException('Grupo de alimentos no encontrado.');
+      if (await groups.countBy({ parentId: group.id, isActive: true })) {
+        throw new BadRequestException('Selecciona un subgrupo del alimento.');
       }
 
       const sources = manager.getRepository(NutritionSources);
@@ -108,14 +114,12 @@ export class ManualFoodService {
           isActive: true,
         }),
       );
-      if (dto.groupId !== undefined) {
-        await manager.getRepository(FoodGroupAssignments).save({
-          foodId: food.id,
-          foodGroupId: dto.groupId,
-          assignmentType: 'manual',
-          sourceId: source.id,
-        });
-      }
+      await manager.getRepository(FoodGroupAssignments).save({
+        foodId: food.id,
+        foodGroupId: group.id,
+        assignmentType: 'manual',
+        sourceId: source.id,
+      });
       const values = manager.getRepository(FoodNutrientValues);
       await values.save(
         MANUAL_NUTRIENTS.map(({ code: nutrientCode, field }) => {

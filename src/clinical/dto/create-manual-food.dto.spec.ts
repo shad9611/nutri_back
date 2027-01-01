@@ -6,6 +6,7 @@ import { CreateManualFoodDto } from './create-manual-food.dto';
 describe('CreateManualFoodDto', () => {
   const valid = {
     name: 'Avena',
+    groupId: 1,
     energyKcal: 389,
     proteinG: 16.9,
     carbohydrateG: 66.3,
