@@ -30,6 +30,7 @@ import { DietMealPlanningService } from './services/diet-meal-planning.service';
 import { DietItemCalculationService } from './services/diet-item-calculation.service';
 import { DietMacroTargetService } from './services/diet-macro-target.service';
 import { NutritionCatalogReaderService } from './services/nutrition-catalog-reader.service';
+import { ManualFoodService } from './services/manual-food.service';
 import { SmaeCatalogService } from './services/smae-catalog.service';
 import { DietNutritionCalculatorService } from './services/diet-nutrition-calculator.service';
 import { DietsService } from './services/diets.service';
@@ -87,6 +88,7 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
     DietItemCalculationService,
     DietMacroTargetService,
     NutritionCatalogReaderService,
+    ManualFoodService,
     SmaeCatalogService,
     DietNutritionCalculatorService,
     DietsService,
