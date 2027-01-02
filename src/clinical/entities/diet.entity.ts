@@ -92,10 +92,10 @@ export class Diets {
     type: 'enum',
     name: 'status',
     nullable: false,
-    enum: ['active', 'completed'],
+    enum: ['draft', 'active', 'completed'],
     default: 'active',
   })
-  status!: 'active' | 'completed';
+  status!: 'draft' | 'active' | 'completed';
 
   @Column({
     type: 'datetime',
