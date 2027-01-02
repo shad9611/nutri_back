@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Delete,
   Get,
   HttpCode,
@@ -11,7 +12,6 @@ import {
   Post,
   Req,
   UploadedFile,
-  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { Request } from 'express';
@@ -19,15 +19,16 @@ import { Request } from 'express';
 import { UsersService } from './users.service';
 import { User } from './user.entity';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { StorageService } from 'src/storage/storage.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UserRole } from './user.enums';
 
 type AuthenticatedRequest = Request & {
   user: {
     id: number;
+    role: UserRole;
   };
 };
 
@@ -39,7 +40,13 @@ export class UsersController {
   ) {}
 
   @Get(':id')
-  async findById(@Param('id', ParseIntPipe) id: number) {
+  async findById(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    if (req.user.id !== id && req.user.role !== UserRole.ADMIN) {
+      throw new ForbiddenException('No tienes permisos para consultar este perfil');
+    }
     const user = await this.usersService.findById(id);
 
     return this.toResponse(user);
@@ -53,6 +60,8 @@ export class UsersController {
       role: user.role,
       professionalLicense: user.professionalLicense,
       professionalLicenseStatus: user.professionalLicenseStatus,
+      licenseReviewNote: user.licenseReviewNote,
+      licenseReviewedAt: user.licenseReviewedAt,
       phone: user.phone,
       specialty: user.specialty,
       status: user.status,
@@ -63,7 +72,7 @@ export class UsersController {
   }
 
   @Patch('me')
-  @UseGuards(JwtAuthGuard)
+
   @HttpCode(HttpStatus.OK)
   async updateProfile(
     @Req() req: AuthenticatedRequest,
@@ -78,7 +87,7 @@ export class UsersController {
   }
 
   @Post('me/avatar')
-  @UseGuards(JwtAuthGuard)
+
   @UseInterceptors(
     FileInterceptor('avatar', { limits: { fileSize: 5 * 1024 * 1024 } }),
   )
@@ -92,7 +101,7 @@ export class UsersController {
   }
 
   @Patch('me/password')
-  @UseGuards(JwtAuthGuard)
+
   @HttpCode(HttpStatus.OK)
   async updatePassword(
     @Req() req: AuthenticatedRequest,
@@ -108,7 +117,7 @@ export class UsersController {
   }
 
   @Delete('me')
-  @UseGuards(JwtAuthGuard)
+
   @HttpCode(HttpStatus.OK)
   async deleteAccount(
     @Req() req: AuthenticatedRequest,

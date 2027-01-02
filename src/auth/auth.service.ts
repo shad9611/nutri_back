@@ -12,8 +12,9 @@ import { randomInt, timingSafeEqual } from 'crypto';
 
 import { UsersService } from '../users/users.service';
 import { User } from '../users/user.entity';
-import { UserRole } from '../users/user.enums';
+import { ProfessionalLicenseStatus, UserRole } from '../users/user.enums';
 import { RegisterDto } from './dto/register.dto';
+import { RegisterNutritionistDto } from './dto/register-nutritionist.dto';
 import { LoginDto } from './dto/login.dto';
 import { StorageService } from 'src/storage/storage.service';
 import { RedisService } from '../redis/redis.service';
@@ -46,14 +47,29 @@ export class AuthService {
 
     const passwordHash = await argon2.hash(registerDto.password);
 
-    // Public self-registration always creates a client.
-    // Privileged roles must be provisioned through a separate trusted process.
+    // Public client registration can never assign a privileged role.
+    // Nutritionists use a separate registration flow with license review.
     const user = await this.usersService.create({
       name,
       email,
       passwordHash,
       role: UserRole.CLIENT,
       professionalLicense: null,
+    });
+
+    return this.buildAuthResponse(user);
+  }
+
+  async registerNutritionist(dto: RegisterNutritionistDto) {
+    const user = await this.usersService.create({
+      name: dto.name.trim(),
+      email: dto.email.trim().toLowerCase(),
+      passwordHash: await argon2.hash(dto.password),
+      role: UserRole.NUTRITIONIST,
+      professionalLicense: dto.professionalLicense.trim(),
+      professionalLicenseStatus: ProfessionalLicenseStatus.PENDING,
+      phone: dto.phone.trim(),
+      specialty: dto.specialty.trim(),
     });
 
     return this.buildAuthResponse(user);
@@ -183,6 +199,8 @@ export class AuthService {
       role: user.role,
       professionalLicense: user.professionalLicense,
       professionalLicenseStatus: user.professionalLicenseStatus,
+      licenseReviewNote: user.licenseReviewNote,
+      licenseReviewedAt: user.licenseReviewedAt,
       phone: user.phone,
       specialty: user.specialty,
       status: user.status,

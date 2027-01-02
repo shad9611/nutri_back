@@ -15,7 +15,9 @@ import { AuthModule } from './auth/auth.module';
 import { NutritionConfigModule } from './clinical/nutrition-config/nutrition-config.module';
 import { DatabaseModule } from './database/transaction/transaction-module';
 import { StorageModule } from './storage/storage.module';
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { MailModule } from './mail/mail.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -80,6 +82,7 @@ import { MailModule } from './mail/mail.module';
     ...(process.env.NODE_ENV === 'test' ? [] : [NutritionConfigModule]),
     DatabaseModule,
     UsersModule,
+    AdminModule,
     AuthModule,
     StorageModule,
   ],
@@ -89,6 +92,10 @@ import { MailModule } from './mail/mail.module';
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
     },
   ],
 })

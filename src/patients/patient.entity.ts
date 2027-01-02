@@ -9,6 +9,8 @@ import {
   Column,
   Entity,
   Index,
+  JoinColumn,
+  ManyToOne,
   OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
@@ -18,9 +20,18 @@ import { MealHistory } from '../clinical/entities/meal-history.entity';
 import { Diets } from '../clinical/entities/diet.entity';
 import { ProgressRecords } from '../clinical/entities/progress-record.entity';
 import { PatientNutritionConfig } from '../clinical/entities/patient-nutrition-config.entity';
+import { User } from '../users/user.entity';
 
 @Entity('patients')
-@Index('IDX_64e2031265399f5690b0beba6a', ['email'], { unique: true })
+@Index('UQ_patients_nutritionist_email', ['nutritionistId', 'email'], {
+  unique: true,
+})
+@Index('UQ_patients_unassigned_email', ['unassignedEmail'], { unique: true })
+@Index('IDX_patients_nutritionist_status_created_at', [
+  'nutritionistId',
+  'status',
+  'createdAt',
+])
 @Index('IDX_patients_status_created_at', ['status', 'createdAt'])
 @Index('IDX_patients_name', ['name'])
 export class Patients {
@@ -30,6 +41,27 @@ export class Patients {
     unsigned: true,
   })
   id!: number;
+
+  @Column({
+    name: 'nutritionist_id',
+    type: 'int',
+    unsigned: true,
+    nullable: true,
+  })
+  nutritionistId!: number | null;
+
+  @Column({
+    name: 'unassigned_email',
+    type: 'varchar',
+    length: 254,
+    nullable: true,
+    asExpression: 'CASE WHEN nutritionist_id IS NULL THEN email ELSE NULL END',
+    generatedType: 'VIRTUAL',
+    insert: false,
+    update: false,
+    select: false,
+  })
+  unassignedEmail!: string | null;
 
   @Column({
     type: 'varchar',
@@ -154,6 +186,13 @@ export class Patients {
     nullable: true,
   })
   deletedAt!: Date | null;
+
+  @ManyToOne(() => User, (user) => user.patients, {
+    nullable: true,
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({ name: 'nutritionist_id' })
+  nutritionist!: User | null;
 
   @OneToMany(() => Diets, (diets) => diets.patient)
   diets!: Diets[];

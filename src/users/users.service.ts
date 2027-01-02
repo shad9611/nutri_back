@@ -22,6 +22,8 @@ interface CreateUserData {
   role: UserRole;
   professionalLicense?: string | null;
   professionalLicenseStatus?: ProfessionalLicenseStatus | null;
+  phone?: string | null;
+  specialty?: string | null;
 }
 
 @Injectable()
@@ -88,6 +90,8 @@ export class UsersService {
       role: data.role,
       professionalLicense: data.professionalLicense?.trim() ?? null,
       professionalLicenseStatus: data.professionalLicenseStatus ?? null,
+      phone: data.phone?.trim() || null,
+      specialty: data.specialty?.trim() || null,
     });
 
     return this.usersRepository.save(user);
@@ -121,7 +125,16 @@ export class UsersService {
     const user = await this.findById(id);
 
     if (data.name !== undefined) {
-      user.name = data.name.trim();
+      const nextName = data.name.trim();
+      if (nextName !== user.name && user.role === UserRole.NUTRITIONIST) {
+        user.professionalLicenseStatus = user.professionalLicense
+          ? ProfessionalLicenseStatus.PENDING
+          : null;
+        user.licenseReviewNote = null;
+        user.licenseReviewedAt = null;
+        user.licenseReviewedBy = null;
+      }
+      user.name = nextName;
     }
 
     if (data.phone !== undefined) {
@@ -148,7 +161,15 @@ export class UsersService {
         }
       }
 
-      user.professionalLicense = nextLicense;
+      if (nextLicense !== user.professionalLicense) {
+        user.professionalLicense = nextLicense;
+        user.professionalLicenseStatus = nextLicense
+          ? ProfessionalLicenseStatus.PENDING
+          : null;
+        user.licenseReviewNote = null;
+        user.licenseReviewedAt = null;
+        user.licenseReviewedBy = null;
+      }
     }
 
     if (data.specialty !== undefined) {
