@@ -45,6 +45,7 @@ export class DietsService {
       .andWhere('diet.deletedAt IS NULL');
     if (actor.role !== UserRole.ADMIN) {
       query.innerJoin('diet.patient', 'patient')
+        .andWhere('patient.deletedAt IS NULL')
         .andWhere('patient.nutritionistId = :nutritionistId', { nutritionistId: actor.id });
     }
     const diet = await query.getOne();
