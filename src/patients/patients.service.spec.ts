@@ -64,10 +64,13 @@ describe('PatientsService ownership', () => {
       NotFoundException,
     );
 
-    expect(repository.findOneBy).toHaveBeenCalledWith({
-      id: 700,
-      nutritionistId: nutritionist.id,
-    });
+    expect(repository.findOneBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 700,
+        nutritionistId: nutritionist.id,
+        deletedAt: expect.any(Object),
+      }),
+    );
   });
 
   it('checks duplicate email inside the owner scope', async () => {
