@@ -18,23 +18,24 @@ export class AdminService {
   ) {}
 
   async listProfessionalLicenses() {
-    const users = await this.usersRepository.find({
-      where: {
-        role: UserRole.NUTRITIONIST,
-        professionalLicenseStatus: ProfessionalLicenseStatus.PENDING,
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        professionalLicense: true,
-        professionalLicenseStatus: true,
-        createdAt: true,
-      },
-      order: { createdAt: 'ASC' },
-    });
-
-    return users;
+    return this.usersRepository
+      .createQueryBuilder('user')
+      .select([
+        'user.id',
+        'user.name',
+        'user.email',
+        'user.professionalLicense',
+        'user.professionalLicenseStatus',
+        'user.createdAt',
+      ])
+      .where('user.role = :role', { role: UserRole.NUTRITIONIST })
+      .andWhere('user.professionalLicense IS NOT NULL')
+      .andWhere(
+        '(user.professionalLicenseStatus = :pending OR user.professionalLicenseStatus IS NULL)',
+        { pending: ProfessionalLicenseStatus.PENDING },
+      )
+      .orderBy('user.createdAt', 'ASC')
+      .getMany();
   }
 
   async reviewProfessionalLicense(
@@ -48,7 +49,10 @@ export class AdminService {
     if (!user || !user.professionalLicense) {
       throw new NotFoundException('Solicitud de cédula profesional no encontrada');
     }
-    if (user.professionalLicenseStatus !== ProfessionalLicenseStatus.PENDING) {
+    if (
+      user.professionalLicenseStatus !== ProfessionalLicenseStatus.PENDING &&
+      user.professionalLicenseStatus !== null
+    ) {
       throw new ConflictException('La solicitud ya fue revisada o no está pendiente');
     }
 
