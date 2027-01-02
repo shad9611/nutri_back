@@ -8,6 +8,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { UserRole, ProfessionalLicenseStatus } from '../../users/user.enums';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { ROLES_KEY } from '../decorators/roles.decorator';
+import { REQUIRES_VERIFIED_LICENSE } from '../decorators/verified-license.decorator';
 
 interface AuthenticatedUser {
   role: UserRole;
@@ -43,7 +44,12 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       throw new ForbiddenException('No tienes permisos para realizar esta operación');
     }
 
+    const requiresVerifiedLicense = this.reflector.getAllAndOverride<boolean>(
+      REQUIRES_VERIFIED_LICENSE,
+      [context.getHandler(), context.getClass()],
+    );
     if (
+      requiresVerifiedLicense &&
       user?.role === UserRole.NUTRITIONIST &&
       user.professionalLicenseStatus !== ProfessionalLicenseStatus.VERIFIED
     ) {
