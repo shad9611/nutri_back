@@ -1,5 +1,7 @@
 import { Controller, Get, Param, ParseIntPipe, Res } from '@nestjs/common';
 import type { Response } from 'express';
+import { Req } from '@nestjs/common';
+import { AuthenticatedRequest } from '../auth/interfaces/authenticated-request';
 
 import { ClinicalService } from './clinical.service';
 
@@ -11,8 +13,9 @@ export class ClinicalController {
   async progressPdf(
     @Param('id', ParseIntPipe) id: number,
     @Res() response: Response,
+    @Req() request: AuthenticatedRequest,
   ): Promise<void> {
-    const pdf = await this.clinicalService.progressPdf(id);
+    const pdf = await this.clinicalService.progressPdf(id, request.user);
 
     response.setHeader('Content-Type', 'application/pdf');
     response.setHeader(
