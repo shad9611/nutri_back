@@ -44,7 +44,6 @@ export class DietMealPlanningService {
       });
       if (!diet) throw new NotFoundException('Plan alimenticio no encontrado.');
       await this.assertDietAccess(manager, diet, actor);
-      await this.assertDietAccess(manager, diet, actor);
       const meals = await manager.getRepository(DietMeals).find({
         where: { dietId },
         order: { displayOrder: 'ASC', id: 'ASC' },
@@ -170,6 +169,7 @@ export class DietMealPlanningService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!diet) throw new NotFoundException('Plan alimenticio no encontrado.');
+      await this.assertDietAccess(manager, diet, actor);
 
       const mealsRepository = manager.getRepository(DietMeals);
       const existing = await mealsRepository.find({ where: { dietId } });
