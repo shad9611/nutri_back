@@ -14,6 +14,7 @@ import { UsersService } from '../users/users.service';
 import { User } from '../users/user.entity';
 import { UserRole } from '../users/user.enums';
 import { RegisterDto } from './dto/register.dto';
+import { RegisterNutritionistDto } from './dto/register-nutritionist.dto';
 import { LoginDto } from './dto/login.dto';
 import { StorageService } from 'src/storage/storage.service';
 import { RedisService } from '../redis/redis.service';
@@ -54,6 +55,19 @@ export class AuthService {
       passwordHash,
       role: UserRole.CLIENT,
       professionalLicense: null,
+    });
+
+    return this.buildAuthResponse(user);
+  }
+
+  async registerNutritionist(dto: RegisterNutritionistDto) {
+    const user = await this.usersService.create({
+      name: dto.name.trim(),
+      email: dto.email.trim().toLowerCase(),
+      passwordHash: await argon2.hash(dto.password),
+      role: UserRole.NUTRITIONIST,
+      professionalLicense: dto.professionalLicense.trim(),
+      professionalLicenseStatus: ProfessionalLicenseStatus.PENDING,
     });
 
     return this.buildAuthResponse(user);
