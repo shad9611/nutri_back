@@ -28,6 +28,7 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 type AuthenticatedRequest = Request & {
   user: {
     id: number;
+    role: import('./user.enums').UserRole;
   };
 };
 
@@ -39,7 +40,15 @@ export class UsersController {
   ) {}
 
   @Get(':id')
-  async findById(@Param('id', ParseIntPipe) id: number) {
+  async findById(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    if (req.user.id !== id && req.user.role !== 'admin') {
+      throw new (await import('@nestjs/common')).ForbiddenException(
+        'No tienes permisos para consultar este perfil',
+      );
+    }
     const user = await this.usersService.findById(id);
 
     return this.toResponse(user);
