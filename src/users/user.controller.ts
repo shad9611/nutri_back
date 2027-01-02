@@ -12,7 +12,6 @@ import {
   Post,
   Req,
   UploadedFile,
-  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { Request } from 'express';
@@ -20,7 +19,6 @@ import { Request } from 'express';
 import { UsersService } from './users.service';
 import { User } from './user.entity';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { StorageService } from 'src/storage/storage.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
@@ -72,7 +70,7 @@ export class UsersController {
   }
 
   @Patch('me')
-  @UseGuards(JwtAuthGuard)
+
   @HttpCode(HttpStatus.OK)
   async updateProfile(
     @Req() req: AuthenticatedRequest,
@@ -87,7 +85,7 @@ export class UsersController {
   }
 
   @Post('me/avatar')
-  @UseGuards(JwtAuthGuard)
+
   @UseInterceptors(
     FileInterceptor('avatar', { limits: { fileSize: 5 * 1024 * 1024 } }),
   )
@@ -101,7 +99,7 @@ export class UsersController {
   }
 
   @Patch('me/password')
-  @UseGuards(JwtAuthGuard)
+
   @HttpCode(HttpStatus.OK)
   async updatePassword(
     @Req() req: AuthenticatedRequest,
@@ -117,7 +115,7 @@ export class UsersController {
   }
 
   @Delete('me')
-  @UseGuards(JwtAuthGuard)
+
   @HttpCode(HttpStatus.OK)
   async deleteAccount(
     @Req() req: AuthenticatedRequest,
