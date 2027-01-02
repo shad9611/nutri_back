@@ -31,6 +31,22 @@ describe('UsersService professional license verification', () => {
     expect(repository.save).toHaveBeenCalledWith(user);
   });
 
+  it('invalidates verification when the legal name changes', async () => {
+    const user = {
+      id: 14,
+      role: UserRole.NUTRITIONIST,
+      name: 'Nombre anterior',
+      professionalLicense: 'OLD-123',
+      professionalLicenseStatus: ProfessionalLicenseStatus.VERIFIED,
+    };
+    repository.findOne.mockResolvedValueOnce(user);
+
+    await service.updateProfile(14, { name: 'Nombre actualizado' });
+
+    expect(user.name).toBe('Nombre actualizado');
+    expect(user.professionalLicenseStatus).toBe(ProfessionalLicenseStatus.PENDING);
+  });
+
   it('clears verification when the professional license is removed', async () => {
     const user = {
       id: 14,
