@@ -1,3 +1,4 @@
+import { RequireVerifiedLicense } from '../../auth/decorators/verified-license.decorator';
 import {
   Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req,
 } from '@nestjs/common';
@@ -6,6 +7,7 @@ import { MealHistoryService } from '../services/meal-history.service';
 import { CreateMealHistoryDto } from '../dto/create-meal-history.dto';
 import { UpdateMealHistoryDto } from '../dto/update-meal-history.dto';
 
+@RequireVerifiedLicense()
 @Controller({ path: 'meal_history', version: '1' })
 export class MealHistoryController {
   constructor(private readonly mealHistoryService: MealHistoryService) {}
