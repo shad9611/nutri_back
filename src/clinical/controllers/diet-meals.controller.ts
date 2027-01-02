@@ -1,3 +1,4 @@
+import { RequireVerifiedLicense } from '../../auth/decorators/verified-license.decorator';
 import {
   Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req,
 } from '@nestjs/common';
@@ -6,6 +7,7 @@ import { DietMealsService } from '../services/diet-meals.service';
 import { CreateDietMealDto } from '../dto/create-diet-meal.dto';
 import { UpdateDietMealDto } from '../dto/update-diet-meal.dto';
 
+@RequireVerifiedLicense()
 @Controller({ path: 'diet_meals', version: '1' })
 export class DietMealsController {
   constructor(private readonly dietMealsService: DietMealsService) {}
