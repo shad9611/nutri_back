@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -49,6 +50,10 @@ export class AdminService {
     }
     if (user.professionalLicenseStatus !== ProfessionalLicenseStatus.PENDING) {
       throw new ConflictException('La solicitud ya fue revisada o no está pendiente');
+    }
+
+    if (dto.status === ProfessionalLicenseStatus.REJECTED && !dto.note?.trim()) {
+      throw new BadRequestException('Debes indicar el motivo del rechazo.');
     }
 
     user.professionalLicenseStatus = dto.status;
