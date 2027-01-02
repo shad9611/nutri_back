@@ -10,6 +10,7 @@ import { UpdatePatientDto } from './dto/update-patient.dto';
 import { Patients } from './patient.entity';
 import { NutritionConfigService } from 'src/clinical/nutrition-config/nutrition-config.service';
 import { TransactionContext } from 'src/database/transaction/transaction-context.service';
+import { IsNull } from 'typeorm';
 import { UserRole } from '../users/user.enums';
 
 export interface PatientActor {
@@ -65,6 +66,7 @@ export class PatientsService {
     const { page, limit, search, status } = query;
     const builder = patientsRepository
       .createQueryBuilder('patient')
+      .where('patient.deletedAt IS NULL')
       .orderBy('patient.createdAt', 'DESC')
       .skip((page - 1) * limit)
       .take(limit);
@@ -92,8 +94,8 @@ export class PatientsService {
     const patientsRepository = this.transactionContext.getRepository(Patients);
     const where =
       actor.role === UserRole.ADMIN
-        ? { id }
-        : { id, nutritionistId: actor.id };
+        ? { id, deletedAt: IsNull() }
+        : { id, nutritionistId: actor.id, deletedAt: IsNull() };
     const patient = await patientsRepository.findOneBy(where);
     if (!patient) throw new NotFoundException('Paciente no encontrado');
     return patient;
@@ -141,7 +143,7 @@ export class PatientsService {
   async remove(id: number, actor: PatientActor): Promise<void> {
     const patientsRepository = this.transactionContext.getRepository(Patients);
     await this.findOne(id, actor);
-    await patientsRepository.softDelete(id);
+    await patientsRepository.update(id, { deletedAt: new Date() });
   }
 
   private assertNutritionist(actor: PatientActor): void {
