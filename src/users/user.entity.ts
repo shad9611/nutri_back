@@ -4,10 +4,12 @@ import {
   DeleteDateColumn,
   Entity,
   Index,
+  OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
 import { ProfessionalLicenseStatus, UserRole } from './user.enums';
+import { Patients } from '../patients/patient.entity';
 
 @Entity({ name: 'users' })
 @Index('IDX_users_role', ['role'])
@@ -103,6 +105,9 @@ export class User {
     precision: 6,
   })
   updatedAt!: Date;
+
+  @OneToMany(() => Patients, (patient) => patient.nutritionist)
+  patients!: Patients[];
 
   @DeleteDateColumn({
     name: 'deleted_at',
