@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Delete,
   Get,
   HttpCode,
@@ -24,11 +25,12 @@ import { StorageService } from 'src/storage/storage.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { DeleteAccountDto } from './dto/delete-account.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UserRole } from './user.enums';
 
 type AuthenticatedRequest = Request & {
   user: {
     id: number;
-    role: import('./user.enums').UserRole;
+    role: UserRole;
   };
 };
 
@@ -44,10 +46,8 @@ export class UsersController {
     @Param('id', ParseIntPipe) id: number,
     @Req() req: AuthenticatedRequest,
   ) {
-    if (req.user.id !== id && req.user.role !== 'admin') {
-      throw new (await import('@nestjs/common')).ForbiddenException(
-        'No tienes permisos para consultar este perfil',
-      );
+    if (req.user.id !== id && req.user.role !== UserRole.ADMIN) {
+      throw new ForbiddenException('No tienes permisos para consultar este perfil');
     }
     const user = await this.usersService.findById(id);
 
