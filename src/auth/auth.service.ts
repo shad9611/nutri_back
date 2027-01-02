@@ -12,7 +12,7 @@ import { randomInt, timingSafeEqual } from 'crypto';
 
 import { UsersService } from '../users/users.service';
 import { User } from '../users/user.entity';
-import { UserRole } from '../users/user.enums';
+import { ProfessionalLicenseStatus, UserRole } from '../users/user.enums';
 import { RegisterDto } from './dto/register.dto';
 import { RegisterNutritionistDto } from './dto/register-nutritionist.dto';
 import { LoginDto } from './dto/login.dto';
@@ -47,8 +47,8 @@ export class AuthService {
 
     const passwordHash = await argon2.hash(registerDto.password);
 
-    // Public self-registration always creates a client.
-    // Privileged roles must be provisioned through a separate trusted process.
+    // Public client registration can never assign a privileged role.
+    // Nutritionists use a separate registration flow with license review.
     const user = await this.usersService.create({
       name,
       email,
