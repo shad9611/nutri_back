@@ -15,6 +15,7 @@ import { AuthModule } from './auth/auth.module';
 import { NutritionConfigModule } from './clinical/nutrition-config/nutrition-config.module';
 import { DatabaseModule } from './database/transaction/transaction-module';
 import { StorageModule } from './storage/storage.module';
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { MailModule } from './mail/mail.module';
 
 @Module({
@@ -89,6 +90,10 @@ import { MailModule } from './mail/mail.module';
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
     },
   ],
 })
