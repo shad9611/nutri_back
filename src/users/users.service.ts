@@ -126,6 +126,9 @@ export class UsersService {
         user.professionalLicenseStatus = user.professionalLicense
           ? ProfessionalLicenseStatus.PENDING
           : null;
+        user.licenseReviewNote = null;
+        user.licenseReviewedAt = null;
+        user.licenseReviewedBy = null;
       }
       user.name = nextName;
     }
@@ -159,6 +162,9 @@ export class UsersService {
         user.professionalLicenseStatus = nextLicense
           ? ProfessionalLicenseStatus.PENDING
           : null;
+        user.licenseReviewNote = null;
+        user.licenseReviewedAt = null;
+        user.licenseReviewedBy = null;
       }
     }
 
