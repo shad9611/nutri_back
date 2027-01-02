@@ -9,6 +9,7 @@ import { AuthenticatedUser } from '../../auth/interfaces/authenticated-request';
 import { UserRole } from '../../users/user.enums';
 import { ReplaceDietMealsDto } from '../dto/replace-diet-meals.dto';
 import { Diets } from '../entities/diet.entity';
+import { Patients } from '../../patients/patient.entity';
 import { DietMeals } from '../entities/diet-meal.entity';
 import {
   DietMealItems,
@@ -315,7 +316,7 @@ export class DietMealPlanningService {
     if (actor.role !== UserRole.NUTRITIONIST || diet.patientId == null) {
       throw new NotFoundException('Plan alimenticio no encontrado.');
     }
-    const patient = await manager.getRepository('patients').findOne({
+    const patient = await manager.getRepository(Patients).findOne({
       where: { id: diet.patientId, nutritionistId: actor.id, deletedAt: IsNull() },
     });
     if (!patient) throw new NotFoundException('Plan alimenticio no encontrado.');
