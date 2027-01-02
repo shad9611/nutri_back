@@ -68,6 +68,8 @@ export class AuthService {
       role: UserRole.NUTRITIONIST,
       professionalLicense: dto.professionalLicense.trim(),
       professionalLicenseStatus: ProfessionalLicenseStatus.PENDING,
+      phone: dto.phone.trim(),
+      specialty: dto.specialty.trim(),
     });
 
     return this.buildAuthResponse(user);
