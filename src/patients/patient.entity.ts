@@ -23,9 +23,15 @@ import { PatientNutritionConfig } from '../clinical/entities/patient-nutrition-c
 import { User } from '../users/user.entity';
 
 @Entity('patients')
-@Index('UQ_patients_nutritionist_email', ['nutritionistId', 'email'], { unique: true })
+@Index('UQ_patients_nutritionist_email', ['nutritionistId', 'email'], {
+  unique: true,
+})
 @Index('UQ_patients_unassigned_email', ['unassignedEmail'], { unique: true })
-@Index('IDX_patients_nutritionist_status_created_at', ['nutritionistId', 'status', 'createdAt'])
+@Index('IDX_patients_nutritionist_status_created_at', [
+  'nutritionistId',
+  'status',
+  'createdAt',
+])
 @Index('IDX_patients_status_created_at', ['status', 'createdAt'])
 @Index('IDX_patients_name', ['name'])
 export class Patients {
@@ -181,7 +187,10 @@ export class Patients {
   })
   deletedAt!: Date | null;
 
-  @ManyToOne(() => User, (user) => user.patients, { nullable: true, onDelete: 'RESTRICT' })
+  @ManyToOne(() => User, (user) => user.patients, {
+    nullable: true,
+    onDelete: 'RESTRICT',
+  })
   @JoinColumn({ name: 'nutritionist_id' })
   nutritionist!: User | null;
 
