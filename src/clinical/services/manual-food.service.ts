@@ -16,7 +16,7 @@ import {
   NutritionSources,
 } from '../entities/nutrition-catalog.entity';
 
-const MANUAL_NUTRIENTS = [
+export const CATALOG_NUTRIENTS = [
   {
     code: 'energy_kcal',
     name: 'Energía',
@@ -80,7 +80,7 @@ export class ManualFoodService {
         .createQueryBuilder()
         .insert()
         .values(
-          MANUAL_NUTRIENTS.map(({ code, name, unit, nutrientType }) => ({
+          CATALOG_NUTRIENTS.map(({ code, name, unit, nutrientType }) => ({
             code,
             name,
             unit,
@@ -90,7 +90,7 @@ export class ManualFoodService {
         .orIgnore()
         .execute();
       const definitions = await nutrients.find({
-        where: { code: In(MANUAL_NUTRIENTS.map(({ code }) => code)) },
+        where: { code: In(CATALOG_NUTRIENTS.map(({ code }) => code)) },
       });
       const code = `manual-${randomUUID()}`;
       const foods = manager.getRepository(Foods);
@@ -122,7 +122,7 @@ export class ManualFoodService {
       });
       const values = manager.getRepository(FoodNutrientValues);
       await values.save(
-        MANUAL_NUTRIENTS.map(({ code: nutrientCode, field }) => {
+        CATALOG_NUTRIENTS.map(({ code: nutrientCode, field }) => {
           const nutrient = definitions.find(
             (item) => item.code === nutrientCode,
           )!;

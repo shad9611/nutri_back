@@ -32,6 +32,8 @@ import { DietMacroTargetService } from './services/diet-macro-target.service';
 import { NutritionCatalogReaderService } from './services/nutrition-catalog-reader.service';
 import { ManualFoodService } from './services/manual-food.service';
 import { SmaeCatalogService } from './services/smae-catalog.service';
+import { SmaeFoodImportService } from './services/smae-food-import.service';
+import { SmaeFoodImportController } from './controllers/smae-food-import.controller';
 import { DietNutritionCalculatorService } from './services/diet-nutrition-calculator.service';
 import { DietsService } from './services/diets.service';
 import { DietMealsService } from './services/diet-meals.service';
@@ -75,6 +77,7 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
     ]),
   ],
   controllers: [
+    SmaeFoodImportController,
     NutritionCatalogController,
     DietsController,
     DietMealsController,
@@ -90,6 +93,7 @@ import { HtmlToPdfService } from 'src/common/pdf/html-to-pdf.service';
     NutritionCatalogReaderService,
     ManualFoodService,
     SmaeCatalogService,
+    SmaeFoodImportService,
     DietNutritionCalculatorService,
     DietsService,
     DietMealsService,

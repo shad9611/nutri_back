@@ -20,6 +20,10 @@ export class SmaeCatalogService {
     this.baseUrl = configService.get<string>('smae.apiUrl');
   }
 
+  isConfigured(): boolean {
+    return Boolean(this.baseUrl?.trim());
+  }
+
   listEditions(): Promise<unknown> {
     return this.get('/api/v1/editions');
   }
