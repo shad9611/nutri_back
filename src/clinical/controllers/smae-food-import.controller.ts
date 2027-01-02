@@ -15,6 +15,8 @@ import {
   SmaeGroupQueryDto,
 } from '../dto/smae-catalog-query.dto';
 import { SmaeFoodImportService } from '../services/smae-food-import.service';
+import { Roles } from '../../auth/decorators/roles.decorator';
+import { UserRole } from '../../users/user.enums';
 
 class SmaePreviewQuery {
   @IsUUID() editionId!: string;
@@ -51,6 +53,7 @@ export class SmaeFoodImportController {
       query.subgroupId ?? query.groupId,
     );
   }
+  @Roles(UserRole.ADMIN)
   @Post('foods/import') importFood(@Body() dto: ImportSmaeFoodDto) {
     return this.service.import(dto);
   }
