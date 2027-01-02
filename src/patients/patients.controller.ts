@@ -1,3 +1,4 @@
+import { RequireVerifiedLicense } from '../auth/decorators/verified-license.decorator';
 import {
   Body,
   Controller,
@@ -34,6 +35,7 @@ class PatientIdParam {
 
 export const Transactional = () => UseInterceptors(TransactionInterceptor);
 
+@RequireVerifiedLicense()
 @Controller({ path: 'patients', version: '1' })
 export class PatientsController {
   constructor(private readonly patientsService: PatientsService) {}
