@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/restrict-template-expressions, @typescript-eslint/no-base-to-string */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { AuthenticatedUser } from '../auth/interfaces/authenticated-request';
+import { UserRole } from '../users/user.enums';
+import { ForbiddenException } from '@nestjs/common';
 import { readFile } from 'fs/promises';
 import { join } from 'path';
 import * as Handlebars from 'handlebars';
@@ -120,10 +123,15 @@ export class ClinicalService {
 
   // }
 
-  async progressPdf(patientId: number): Promise<Buffer> {
+  async progressPdf(patientId: number, actor: AuthenticatedUser): Promise<Buffer> {
+    if (actor.role !== UserRole.ADMIN && actor.role !== UserRole.NUTRITIONIST) {
+      throw new ForbiddenException('No tienes permisos para acceder a recursos clínicos');
+    }
     const [patient] = await this.dataSource.query(
-      ` SELECT name, email, age, weight, height, gender FROM patients WHERE id = ? AND deleted_at IS NULL `,
-      [patientId],
+      actor.role === UserRole.ADMIN
+        ? 'SELECT name, email, age, weight, height, gender FROM patients WHERE id = ? AND deleted_at IS NULL'
+        : 'SELECT name, email, age, weight, height, gender FROM patients WHERE id = ? AND nutritionist_id = ? AND deleted_at IS NULL',
+      actor.role === UserRole.ADMIN ? [patientId] : [patientId, actor.id],
     );
     if (!patient) {
       throw new NotFoundException('Paciente no encontrado');
