@@ -15,6 +15,7 @@ import { Patients } from '../patients/patient.entity';
 @Index('IDX_users_role', ['role'])
 @Index('IDX_users_professional_license', ['professionalLicense'])
 @Index('IDX_users_status_created_at', ['status', 'createdAt'])
+@Index('IDX_users_license_review', ['role', 'professionalLicenseStatus', 'createdAt'])
 export class User {
   @PrimaryGeneratedColumn('increment', {
     type: 'int',
@@ -108,6 +109,30 @@ export class User {
 
   @OneToMany(() => Patients, (patient) => patient.nutritionist)
   patients!: Patients[];
+
+  @Column({
+    name: 'license_review_note',
+    type: 'varchar',
+    length: 500,
+    nullable: true,
+  })
+  licenseReviewNote!: string | null;
+
+  @Column({
+    name: 'license_reviewed_at',
+    type: 'datetime',
+    precision: 6,
+    nullable: true,
+  })
+  licenseReviewedAt!: Date | null;
+
+  @Column({
+    name: 'license_reviewed_by',
+    type: 'int',
+    unsigned: true,
+    nullable: true,
+  })
+  licenseReviewedBy!: number | null;
 
   @DeleteDateColumn({
     name: 'deleted_at',
