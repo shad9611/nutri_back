@@ -7,6 +7,7 @@ import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import { UserRole, ProfessionalLicenseStatus } from '../../users/user.enums';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
+import { ROLES_KEY } from '../decorators/roles.decorator';
 
 interface AuthenticatedUser {
   role: UserRole;
@@ -34,6 +35,13 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
       .switchToHttp()
       .getRequest<{ user?: AuthenticatedUser }>();
     const user = request.user;
+    const requiredRoles = this.reflector.getAllAndOverride<UserRole[]>(
+      ROLES_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (requiredRoles?.length && (!user || !requiredRoles.includes(user.role))) {
+      throw new ForbiddenException('No tienes permisos para realizar esta operación');
+    }
 
     if (
       user?.role === UserRole.NUTRITIONIST &&
