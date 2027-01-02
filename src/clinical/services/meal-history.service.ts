@@ -30,6 +30,7 @@ export class MealHistoryService {
 
     if (actor.role !== UserRole.ADMIN) {
       query.innerJoin('history.patient', 'patient')
+        .andWhere('patient.deletedAt IS NULL')
         .andWhere('patient.nutritionistId = :nutritionistId', { nutritionistId: actor.id });
     }
     if (patientId !== undefined) query.andWhere('history.patientId = :patientId', { patientId });
