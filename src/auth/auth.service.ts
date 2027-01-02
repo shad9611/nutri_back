@@ -183,6 +183,8 @@ export class AuthService {
       role: user.role,
       professionalLicense: user.professionalLicense,
       professionalLicenseStatus: user.professionalLicenseStatus,
+      licenseReviewNote: user.licenseReviewNote,
+      licenseReviewedAt: user.licenseReviewedAt,
       phone: user.phone,
       specialty: user.specialty,
       status: user.status,
