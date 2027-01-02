@@ -51,6 +51,7 @@ export class ProgressRecordService {
 
     if (actor.role !== UserRole.ADMIN) {
       query.innerJoin('record.patient', 'patient')
+        .andWhere('patient.deletedAt IS NULL')
         .andWhere('patient.nutritionistId = :nutritionistId', {
           nutritionistId: actor.id,
         });
