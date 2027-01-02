@@ -30,6 +30,7 @@ export class DietsService {
       .orderBy('diet.id', 'DESC');
     if (actor.role !== UserRole.ADMIN) {
       query.innerJoin('diet.patient', 'patient')
+        .andWhere('patient.deletedAt IS NULL')
         .andWhere('patient.nutritionistId = :nutritionistId', { nutritionistId: actor.id });
     }
     if (patientId !== undefined) query.andWhere('diet.patientId = :patientId', { patientId });
