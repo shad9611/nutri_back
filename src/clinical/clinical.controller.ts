@@ -1,3 +1,4 @@
+import { RequireVerifiedLicense } from '../auth/decorators/verified-license.decorator';
 import { Controller, Get, Param, ParseIntPipe, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { Req } from '@nestjs/common';
@@ -5,6 +6,7 @@ import { AuthenticatedRequest } from '../auth/interfaces/authenticated-request';
 
 import { ClinicalService } from './clinical.service';
 
+@RequireVerifiedLicense()
 @Controller({ version: '1' })
 export class ClinicalController {
   constructor(private readonly clinicalService: ClinicalService) {}
