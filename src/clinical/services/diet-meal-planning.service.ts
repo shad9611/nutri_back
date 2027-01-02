@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { DataSource, EntityManager, In, IsNull } from 'typeorm';
 import { CalculatedNutrient } from './diet-nutrition-calculator.service';
+import { AuthenticatedUser } from '../../auth/interfaces/authenticated-request';
+import { UserRole } from '../../users/user.enums';
 import { ReplaceDietMealsDto } from '../dto/replace-diet-meals.dto';
 import { Diets } from '../entities/diet.entity';
 import { DietMeals } from '../entities/diet-meal.entity';
@@ -34,12 +36,14 @@ export class DietMealPlanningService {
     private readonly calculation: DietItemCalculationService,
   ) {}
 
-  async getEditor(dietId: number) {
+  async getEditor(dietId: number, actor: AuthenticatedUser) {
     return this.dataSource.transaction(async (manager) => {
       const diet = await manager.getRepository(Diets).findOne({
         where: { id: dietId, deletedAt: IsNull() },
       });
       if (!diet) throw new NotFoundException('Plan alimenticio no encontrado.');
+      await this.assertDietAccess(manager, diet, actor);
+      await this.assertDietAccess(manager, diet, actor);
       const meals = await manager.getRepository(DietMeals).find({
         where: { dietId },
         order: { displayOrder: 'ASC', id: 'ASC' },
@@ -158,7 +162,7 @@ export class DietMealPlanningService {
     });
   }
 
-  async replaceMeals(dietId: number, dto: ReplaceDietMealsDto) {
+  async replaceMeals(dietId: number, dto: ReplaceDietMealsDto, actor: AuthenticatedUser) {
     return this.dataSource.transaction(async (manager) => {
       const diet = await manager.getRepository(Diets).findOne({
         where: { id: dietId, deletedAt: IsNull() },
@@ -304,6 +308,17 @@ export class DietMealPlanningService {
       }
       return { ...diet, meals: result };
     });
+  }
+
+  private async assertDietAccess(manager: EntityManager, diet: Diets, actor: AuthenticatedUser) {
+    if (actor.role === UserRole.ADMIN) return;
+    if (actor.role !== UserRole.NUTRITIONIST || diet.patientId == null) {
+      throw new NotFoundException('Plan alimenticio no encontrado.');
+    }
+    const patient = await manager.getRepository('patients').findOne({
+      where: { id: diet.patientId, nutritionistId: actor.id, deletedAt: IsNull() },
+    });
+    if (!patient) throw new NotFoundException('Plan alimenticio no encontrado.');
   }
 
   private async loadCatalog(manager: EntityManager, ids: number[]) {
