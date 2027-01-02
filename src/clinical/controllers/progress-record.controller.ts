@@ -1,3 +1,4 @@
+import { RequireVerifiedLicense } from '../../auth/decorators/verified-license.decorator';
 import {
   Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Req,
 } from '@nestjs/common';
@@ -6,6 +7,7 @@ import { ProgressRecordService } from '../services/progress-record.service';
 import { CreateProgressRecordDto } from '../dto/create-progress-record.dto';
 import { UpdateProgressRecordDto } from '../dto/update-progress-record.dto';
 
+@RequireVerifiedLicense()
 @Controller({ path: 'progress_records', version: '1' })
 export class ProgressRecordController {
   constructor(private readonly progressRecordService: ProgressRecordService) {}
