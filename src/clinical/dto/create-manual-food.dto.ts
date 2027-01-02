@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   IsInt,
+  IsIn,
   IsNumber,
   IsOptional,
   IsString,
@@ -20,6 +21,43 @@ export class CreateManualFoodDto {
   @IsString()
   @MaxLength(1000)
   description?: string;
+
+  @IsOptional()
+  @IsIn(['ingredient', 'prepared'])
+  foodType?: 'ingredient' | 'prepared';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  specifications?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  preparationMethod?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4000)
+  preparationInstructions?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  edibleState?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(150)
+  portionName?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0.001)
+  @Max(999999999.999)
+  portionGrams?: number;
 
   @Type(() => Number)
   @IsInt()

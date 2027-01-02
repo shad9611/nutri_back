@@ -100,6 +100,17 @@ export class Foods {
   @Column({ name: 'description', type: 'text', nullable: true })
   description!: string | null;
 
+  @Column({
+    name: 'food_type',
+    type: 'varchar',
+    length: 20,
+    default: 'ingredient',
+  })
+  foodType!: 'ingredient' | 'prepared';
+
+  @Column({ name: 'specifications', type: 'text', nullable: true })
+  specifications!: string | null;
+
   @Column({ name: 'default_unit', type: 'varchar', length: 20, default: 'g' })
   defaultUnit!: string;
 
@@ -140,6 +151,9 @@ export class FoodVariants {
 
   @Column({ name: 'preparation', type: 'varchar', length: 200, nullable: true })
   preparation!: string | null;
+
+  @Column({ name: 'preparation_instructions', type: 'text', nullable: true })
+  preparationInstructions!: string | null;
 
   @Column({
     name: 'edible_state',

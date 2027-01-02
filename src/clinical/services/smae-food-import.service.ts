@@ -56,7 +56,9 @@ export class SmaeFoodImportService {
           )
         : Promise.resolve([]),
       this.data.query<{ food_id: number }[]>(
-        'SELECT food_id FROM smae_food_links WHERE edition_id = ? AND external_food_id = ?',
+        `SELECT link.food_id FROM smae_food_links link
+         INNER JOIN foods food ON food.id = link.food_id AND food.is_active = 1
+         WHERE link.edition_id = ? AND link.external_food_id = ?`,
         [editionId, foodId],
       ),
     ]);
@@ -101,14 +103,24 @@ export class SmaeFoodImportService {
       );
     }
     return this.data.transaction(async (manager) => {
-      const existing = await manager.query<{ food_id: number }[]>(
-        'SELECT food_id FROM smae_food_links WHERE edition_id = ? AND external_food_id = ?',
+      const existing = await manager.query<
+        { food_id: number; food_variant_id: number }[]
+      >(
+        'SELECT food_id, food_variant_id FROM smae_food_links WHERE edition_id = ? AND external_food_id = ?',
         [dto.editionId, dto.foodId],
       );
-      if (existing.length)
-        return manager
-          .getRepository(Foods)
-          .findOneByOrFail({ id: existing[0].food_id });
+      if (existing.length) {
+        const foods = manager.getRepository(Foods);
+        const food = await foods.findOneByOrFail({ id: existing[0].food_id });
+        if (!food.isActive) {
+          food.isActive = true;
+          await manager
+            .getRepository(FoodVariants)
+            .update(existing[0].food_variant_id, { isActive: true });
+          await foods.save(food);
+        }
+        return food;
+      }
       const groups = manager.getRepository(FoodGroups);
       const group = await groups.findOneBy({
         id: dto.localGroupId,
@@ -155,6 +167,7 @@ export class SmaeFoodImportService {
           version: dto.editionId,
         })
         .orIgnore()
+        .updateEntity(false)
         .execute();
       const source = await sources.findOneByOrFail({
         code: `smae-${dto.editionId}`,
@@ -172,6 +185,7 @@ export class SmaeFoodImportService {
           })),
         )
         .orIgnore()
+        .updateEntity(false)
         .execute();
       const definitions = await nutrients.findBy({
         code: In(CATALOG_NUTRIENTS.map(({ code }) => code)),
@@ -198,14 +212,12 @@ export class SmaeFoodImportService {
           isActive: true,
         }),
       );
-      await manager
-        .getRepository(FoodGroupAssignments)
-        .save({
-          foodId: food.id,
-          foodGroupId: group.id,
-          assignmentType: 'smae',
-          sourceId: source.id,
-        });
+      await manager.getRepository(FoodGroupAssignments).save({
+        foodId: food.id,
+        foodGroupId: group.id,
+        assignmentType: 'smae',
+        sourceId: source.id,
+      });
       const values = manager.getRepository(FoodNutrientValues);
       await values.save(
         CATALOG_NUTRIENTS.map(({ code: nutrientCode }) => {

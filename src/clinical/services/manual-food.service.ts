@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { DataSource, In } from 'typeorm';
 import { CreateManualFoodDto } from '../dto/create-manual-food.dto';
+import { saveManualPortion } from './manual-food-portion';
 import {
   FoodGroupAssignments,
   FoodGroups,
@@ -73,6 +74,7 @@ export class ManualFoodService {
           version: '1',
         })
         .orIgnore()
+        .updateEntity(false)
         .execute();
       const source = await sources.findOneByOrFail({ code: 'manual' });
       const nutrients = manager.getRepository(Nutrients);
@@ -88,6 +90,7 @@ export class ManualFoodService {
           })),
         )
         .orIgnore()
+        .updateEntity(false)
         .execute();
       const definitions = await nutrients.find({
         where: { code: In(CATALOG_NUTRIENTS.map(({ code }) => code)) },
@@ -99,6 +102,8 @@ export class ManualFoodService {
           code,
           name: dto.name.trim(),
           description: dto.description?.trim() || null,
+          foodType: dto.foodType ?? 'ingredient',
+          specifications: dto.specifications?.trim() || null,
           defaultUnit: 'g',
           isActive: true,
         }),
@@ -109,8 +114,9 @@ export class ManualFoodService {
           foodId: food.id,
           code: `${code}-default`,
           name: food.name,
-          preparation: null,
-          edibleState: null,
+          preparation: dto.preparationMethod?.trim() || null,
+          preparationInstructions: dto.preparationInstructions?.trim() || null,
+          edibleState: dto.edibleState?.trim() || null,
           isActive: true,
         }),
       );
@@ -120,6 +126,12 @@ export class ManualFoodService {
         assignmentType: 'manual',
         sourceId: source.id,
       });
+      await saveManualPortion(
+        manager,
+        variant.id,
+        dto.portionName,
+        dto.portionGrams,
+      );
       const values = manager.getRepository(FoodNutrientValues);
       await values.save(
         CATALOG_NUTRIENTS.map(({ code: nutrientCode, field }) => {
