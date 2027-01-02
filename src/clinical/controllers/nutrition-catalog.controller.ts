@@ -17,6 +17,7 @@ import { NutritionCatalogQueryDto } from '../dto/nutrition-catalog-query.dto';
 import { NutritionCatalogReaderService } from '../services/nutrition-catalog-reader.service';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { UserRole } from '../../users/user.enums';
+import { RequireVerifiedLicense } from '../../auth/decorators/verified-license.decorator';
 
 @Controller({ version: '1' })
 export class NutritionCatalogController {
@@ -26,12 +27,14 @@ export class NutritionCatalogController {
     private readonly management: CatalogFoodManagementService,
   ) {}
 
+  @RequireVerifiedLicense()
   @Roles(UserRole.NUTRITIONIST, UserRole.ADMIN)
   @Post('foods')
   createFood(@Body() dto: CreateManualFoodDto) {
     return this.manualFoods.create(dto);
   }
 
+  @RequireVerifiedLicense()
   @Roles(UserRole.NUTRITIONIST, UserRole.ADMIN)
   @Patch('foods/:id')
   updateFood(
@@ -41,6 +44,7 @@ export class NutritionCatalogController {
     return this.management.update(id, dto);
   }
 
+  @RequireVerifiedLicense()
   @Roles(UserRole.NUTRITIONIST, UserRole.ADMIN)
   @Delete('foods/:id')
   removeFood(@Param('id', ParseIntPipe) id: number) {
