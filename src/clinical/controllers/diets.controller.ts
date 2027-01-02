@@ -1,16 +1,7 @@
 import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  ParseIntPipe,
-  Patch,
-  Post,
-  Put,
-  Query,
+  Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, Query, Req,
 } from '@nestjs/common';
-
+import { AuthenticatedRequest } from '../../auth/interfaces/authenticated-request';
 import { ReplaceDietMealsDto } from '../dto/replace-diet-meals.dto';
 import { DietMealPlanningService } from '../services/diet-meal-planning.service';
 import { DietsService } from '../services/diets.service';
@@ -26,42 +17,47 @@ export class DietsController {
 
   @Get()
   findAll(
-    @Query('patientId', new ParseIntPipe({ optional: true }))
-    patientId?: number,
+    @Query('patientId', new ParseIntPipe({ optional: true })) patientId: number | undefined,
+    @Req() request: AuthenticatedRequest,
   ) {
-    return this.dietsService.list(patientId);
+    return this.dietsService.list(patientId, request.user);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.dietsService.findById(id);
+  findOne(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest) {
+    return this.dietsService.findById(id, request.user);
   }
 
   @Get(':id/editor')
-  getEditor(@Param('id', ParseIntPipe) id: number) {
-    return this.planning.getEditor(id);
+  getEditor(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest) {
+    return this.planning.getEditor(id, request.user);
   }
 
   @Put(':id/meals')
   replaceMeals(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ReplaceDietMealsDto,
+    @Req() request: AuthenticatedRequest,
   ) {
-    return this.planning.replaceMeals(id, dto);
+    return this.planning.replaceMeals(id, dto, request.user);
   }
 
   @Post()
-  create(@Body() dto: CreateDietDto) {
-    return this.dietsService.create(dto);
+  create(@Body() dto: CreateDietDto, @Req() request: AuthenticatedRequest) {
+    return this.dietsService.create(dto, request.user);
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateDietDto) {
-    return this.dietsService.update(id, dto);
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateDietDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.dietsService.update(id, dto, request.user);
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.dietsService.remove(id);
+  remove(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest) {
+    return this.dietsService.remove(id, request.user);
   }
 }
