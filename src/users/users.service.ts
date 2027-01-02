@@ -22,6 +22,8 @@ interface CreateUserData {
   role: UserRole;
   professionalLicense?: string | null;
   professionalLicenseStatus?: ProfessionalLicenseStatus | null;
+  phone?: string | null;
+  specialty?: string | null;
 }
 
 @Injectable()
@@ -88,6 +90,8 @@ export class UsersService {
       role: data.role,
       professionalLicense: data.professionalLicense?.trim() ?? null,
       professionalLicenseStatus: data.professionalLicenseStatus ?? null,
+      phone: data.phone?.trim() || null,
+      specialty: data.specialty?.trim() || null,
     });
 
     return this.usersRepository.save(user);
