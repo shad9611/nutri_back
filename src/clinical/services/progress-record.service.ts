@@ -1,9 +1,13 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, Repository } from 'typeorm';
 import { Patients } from '../../patients/patient.entity';
+import { AuthenticatedUser } from '../../auth/interfaces/authenticated-request';
+import { UserRole } from '../../users/user.enums';
 import { ProgressRecords } from '../entities/progress-record.entity';
 import { CreateProgressRecordDto } from '../dto/create-progress-record.dto';
 import { UpdateProgressRecordDto } from '../dto/update-progress-record.dto';
@@ -17,39 +21,49 @@ export class ProgressRecordService {
     private readonly patientsRepository: Repository<Patients>,
   ) {}
 
-  async findAll(patientId?: number): Promise<ProgressRecords[]> {
-    return this.progressRecordRepository.find({
-      where: {
-        deletedAt: IsNull(),
-        ...(patientId !== undefined ? { patientId } : {}),
-      },
-      order: {
-        recordDate: 'DESC',
-        id: 'DESC',
-      },
-    });
+  async findAll(patientId: number | undefined, actor: AuthenticatedUser) {
+    this.assertClinicalRole(actor);
+    const query = this.progressRecordRepository
+      .createQueryBuilder('record')
+      .where('record.deletedAt IS NULL')
+      .orderBy('record.recordDate', 'DESC')
+      .addOrderBy('record.id', 'DESC');
+
+    if (actor.role !== UserRole.ADMIN) {
+      query.innerJoin('record.patient', 'patient')
+        .andWhere('patient.nutritionistId = :nutritionistId', {
+          nutritionistId: actor.id,
+        });
+    }
+    if (patientId !== undefined) {
+      query.andWhere('record.patientId = :patientId', { patientId });
+    }
+    return query.getMany();
   }
 
-  async findOne(id: number): Promise<ProgressRecords> {
-    const record = await this.progressRecordRepository.findOne({
-      where: {
-        id,
-        deletedAt: IsNull(),
-      },
-    });
+  async findOne(id: number, actor: AuthenticatedUser): Promise<ProgressRecords> {
+    this.assertClinicalRole(actor);
+    const query = this.progressRecordRepository
+      .createQueryBuilder('record')
+      .where('record.id = :id', { id })
+      .andWhere('record.deletedAt IS NULL');
 
-    if (!record) {
-      throw new NotFoundException(
-        `No se encontró el registro de progreso con ID ${id}`,
-      );
+    if (actor.role !== UserRole.ADMIN) {
+      query.innerJoin('record.patient', 'patient')
+        .andWhere('patient.nutritionistId = :nutritionistId', {
+          nutritionistId: actor.id,
+        });
     }
 
+    const record = await query.getOne();
+    if (!record) {
+      throw new NotFoundException('Registro de progreso no encontrado');
+    }
     return record;
   }
 
-  async create(dto: CreateProgressRecordDto): Promise<ProgressRecords> {
-    await this.assertPatientExists(dto.patientId);
-
+  async create(dto: CreateProgressRecordDto, actor: AuthenticatedUser) {
+    await this.assertPatientAccess(dto.patientId, actor);
     const record = this.progressRecordRepository.create({
       patientId: dto.patientId,
       recordDate: new Date(dto.recordDate),
@@ -59,57 +73,45 @@ export class ProgressRecordService {
       satisfactionLevel: dto.satisfactionLevel ?? null,
       notes: dto.notes ?? null,
     });
-
     return this.progressRecordRepository.save(record);
   }
 
   async update(
     id: number,
     dto: UpdateProgressRecordDto,
-  ): Promise<ProgressRecords> {
-    const record = await this.findOne(id);
-
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+    actor: AuthenticatedUser,
+  ) {
+    const record = await this.findOne(id, actor);
     if (dto.patientId !== undefined) {
-      await this.assertPatientExists(dto.patientId);
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
+      await this.assertPatientAccess(dto.patientId, actor);
       record.patientId = dto.patientId;
     }
-
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-    if (dto.recordDate !== undefined) {
-      record.recordDate = new Date(dto.recordDate);
-    }
+    if (dto.recordDate !== undefined) record.recordDate = new Date(dto.recordDate);
     if (dto.weight !== undefined) record.weight = dto.weight;
-    if (dto.caloriesConsumed !== undefined) {
-      record.caloriesConsumed = dto.caloriesConsumed;
-    }
-    if (dto.caloriesTarget !== undefined) {
-      record.caloriesTarget = dto.caloriesTarget;
-    }
-    if (dto.satisfactionLevel !== undefined) {
-      record.satisfactionLevel = dto.satisfactionLevel;
-    }
+    if (dto.caloriesConsumed !== undefined) record.caloriesConsumed = dto.caloriesConsumed;
+    if (dto.caloriesTarget !== undefined) record.caloriesTarget = dto.caloriesTarget;
+    if (dto.satisfactionLevel !== undefined) record.satisfactionLevel = dto.satisfactionLevel;
     if (dto.notes !== undefined) record.notes = dto.notes;
-
     return this.progressRecordRepository.save(record);
   }
 
-  private async assertPatientExists(patientId: number): Promise<void> {
-    const patient = await this.patientsRepository.findOne({
-      where: { id: patientId, deletedAt: IsNull() },
-    });
-
-    if (!patient) {
-      throw new NotFoundException('Paciente no encontrado');
-    }
+  private async assertPatientAccess(patientId: number, actor: AuthenticatedUser) {
+    this.assertClinicalRole(actor);
+    const where = actor.role === UserRole.ADMIN
+      ? { id: patientId, deletedAt: IsNull() }
+      : { id: patientId, nutritionistId: actor.id, deletedAt: IsNull() };
+    const patient = await this.patientsRepository.findOne({ where });
+    if (!patient) throw new NotFoundException('Paciente no encontrado');
   }
 
-  async remove(id: number): Promise<void> {
-    const record = await this.findOne(id);
+  async remove(id: number, actor: AuthenticatedUser): Promise<void> {
+    const record = await this.findOne(id, actor);
+    await this.progressRecordRepository.update(record.id, { deletedAt: new Date() });
+  }
 
-    await this.progressRecordRepository.update(record.id, {
-      deletedAt: new Date(),
-    });
+  private assertClinicalRole(actor: AuthenticatedUser) {
+    if (actor.role !== UserRole.NUTRITIONIST && actor.role !== UserRole.ADMIN) {
+      throw new ForbiddenException('No tienes permisos para acceder a recursos clínicos');
+    }
   }
 }
