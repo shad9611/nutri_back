@@ -121,7 +121,13 @@ export class UsersService {
     const user = await this.findById(id);
 
     if (data.name !== undefined) {
-      user.name = data.name.trim();
+      const nextName = data.name.trim();
+      if (nextName !== user.name && user.role === UserRole.NUTRITIONIST) {
+        user.professionalLicenseStatus = user.professionalLicense
+          ? ProfessionalLicenseStatus.PENDING
+          : null;
+      }
+      user.name = nextName;
     }
 
     if (data.phone !== undefined) {
