@@ -5,8 +5,10 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUrl,
   Max,
   Min,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 
@@ -104,6 +106,10 @@ class EnvironmentVariables {
   @IsOptional()
   @IsString()
   SMTP_FROM?: string;
+
+  @ValidateIf((_variables, value) => value !== undefined && value !== '')
+  @IsUrl({ protocols: ['http', 'https'], require_tld: false })
+  SMAE_API_URL?: string;
 }
 
 export function validateEnvironment(config: Record<string, unknown>) {

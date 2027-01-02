@@ -55,6 +55,7 @@ cp .env.example .env
 | `REDIS_PORT` | No | `6379` | Puerto de Redis |
 | `REDIS_PASSWORD` | Condicional | — | Contraseña de Redis (requerida si el servidor exige auth) |
 | `JWT_SECRET` | Sí | — | Secreto para firmar tokens JWT |
+| `SMAE_API_URL` | No | `http://smae-catalog-api:3000` | URL base de SMAE Catalog API; usa el nombre del servicio cuando NutriTrack y SMAE comparten una red Docker. |
 | `CORS_ORIGINS` | No | `http://localhost:3000` | Orígenes permitidos separados por comas (si se omite, CORS queda deshabilitado) |
 | `THROTTLE_TTL` | No | `60000` | Ventana de rate limiting en ms |
 | `THROTTLE_LIMIT` | No | `100` | Máximo de peticiones por ventana |
