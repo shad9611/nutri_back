@@ -148,7 +148,12 @@ export class UsersService {
         }
       }
 
-      user.professionalLicense = nextLicense;
+      if (nextLicense !== user.professionalLicense) {
+        user.professionalLicense = nextLicense;
+        user.professionalLicenseStatus = nextLicense
+          ? ProfessionalLicenseStatus.PENDING
+          : null;
+      }
     }
 
     if (data.specialty !== undefined) {
