@@ -14,6 +14,7 @@ import { LoginDto } from './dto/login.dto';
 import { PasswordResetConfirmDto } from './dto/password-reset-confirm.dto';
 import { PasswordResetRequestDto } from './dto/password-reset-request.dto';
 import { RegisterDto } from './dto/register.dto';
+import { RegisterNutritionistDto } from './dto/register-nutritionist.dto';
 import { Public } from './decorators/public.decorator';
 
 @Controller('auth')
@@ -25,6 +26,13 @@ export class AuthController {
   @HttpCode(HttpStatus.CREATED)
   async register(@Body() registerDto: RegisterDto) {
     return this.authService.register(registerDto);
+  }
+
+  @Public()
+  @Post('register/nutritionist')
+  @HttpCode(HttpStatus.CREATED)
+  async registerNutritionist(@Body() dto: RegisterNutritionistDto) {
+    return this.authService.registerNutritionist(dto);
   }
 
   @Public()
