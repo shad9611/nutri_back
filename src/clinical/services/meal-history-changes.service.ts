@@ -4,10 +4,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { AuthenticatedUser } from '../../auth/interfaces/authenticated-request';
 import { UserRole } from '../../users/user.enums';
-import { Patients } from '../../patients/patient.entity';
 import { MealHistory } from '../entities/meal-history.entity';
 import { MealHistoryChanges } from '../entities/meal-history-change.entity';
 import { CreateMealHistoryChangeDto } from '../dto/create-meal-history-change.dto';
@@ -19,8 +18,6 @@ export class MealHistoryChangesService {
     private readonly changesRepository: Repository<MealHistoryChanges>,
     @InjectRepository(MealHistory)
     private readonly historyRepository: Repository<MealHistory>,
-    @InjectRepository(Patients)
-    private readonly patientsRepository: Repository<Patients>,
   ) {}
 
   async list(mealHistoryId: number, actor: AuthenticatedUser) {
@@ -41,7 +38,7 @@ export class MealHistoryChangesService {
       mealHistoryId: record.id,
       reason: dto.reason,
       description: dto.description ?? null,
-      modifiedBy: actor.id,
+      modifiedBy: String(actor.id),
     });
     return this.changesRepository.save(change);
   }
